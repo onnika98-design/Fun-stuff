@@ -376,6 +376,40 @@
     ctx.restore();
 
     const primitives = buildScenePrimitives(state, timeSec);
+
+    // Add 3D tilted glowing orbital pixel rings around tree for Cyberpunk mode
+    if (styleId === "cyberpunk") {
+      const rings = [
+        { yCenter: 58, radius: 138, tiltX: 0.22, tiltZ: -0.18, segs: 52 },
+        { yCenter: -74, radius: 186, tiltX: -0.18, tiltZ: 0.14, segs: 60 }
+      ];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.segs; i++) {
+          const a0 = (i / ring.segs) * Math.PI * 2;
+          const a1 = ((i + 1) / ring.segs) * Math.PI * 2;
+          const x0 = Math.cos(a0) * ring.radius;
+          const z0 = Math.sin(a0) * ring.radius;
+          const y0 = ring.yCenter + Math.sin(a0) * ring.radius * ring.tiltX + Math.cos(a0) * ring.radius * ring.tiltZ;
+          const x1 = Math.cos(a1) * ring.radius;
+          const z1 = Math.sin(a1) * ring.radius;
+          const y1 = ring.yCenter + Math.sin(a1) * ring.radius * ring.tiltX + Math.cos(a1) * ring.radius * ring.tiltZ;
+          primitives.push({
+            kind: "cyberRing",
+            x: (x0 + x1) * 0.5,
+            y: (y0 + y1) * 0.5,
+            z: (z0 + z1) * 0.5,
+            x0,
+            y0,
+            z0,
+            x1,
+            y1,
+            z1,
+            idx: i
+          });
+        }
+      }
+    }
+
     const projected = [];
 
     for (const item of primitives) {
@@ -385,7 +419,7 @@
       if (item.kind === "streamerSegment") {
         item._p0 = projectPoint(item.p0.x, item.p0.y, item.p0.z, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
         item._p1 = projectPoint(item.p1.x, item.p1.y, item.p1.z, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
-      } else if (item.kind === "twig") {
+      } else if (item.kind === "twig" || item.kind === "cyberRing") {
         item._p0 = projectPoint(item.x0, item.y0, item.z0, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
         item._p1 = projectPoint(item.x1, item.y1, item.z1, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
       }
@@ -409,87 +443,134 @@
       const sc = p.scale;
 
       if (item.kind === "potPanel") {
-        // Wooden / brass / ceramic planter base
-        const pTop0 = projectPoint(Math.cos(item.a0) * item.rTop, item.yTop, Math.sin(item.a0) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
-        const pTop1 = projectPoint(Math.cos(item.a1) * item.rTop, item.yTop, Math.sin(item.a1) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
-        const pBot1 = projectPoint(Math.cos(item.a1) * item.rBot, item.yBot, Math.sin(item.a1) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
-        const pBot0 = projectPoint(Math.cos(item.a0) * item.rBot, item.yBot, Math.sin(item.a0) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+        if (isCyber) {
+          // Stepped neon pixel gift/pedestal shadow base on cyan floor
+          const pTop0 = projectPoint(Math.cos(item.a0) * item.rTop, item.yTop, Math.sin(item.a0) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+          const pBot1 = projectPoint(Math.cos(item.a1) * item.rBot, item.yBot, Math.sin(item.a1) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+          const bx = Math.round(Math.min(pTop0.sx, pBot1.sx));
+          const by = Math.round(pTop0.sy);
+          const bw = Math.max(8, Math.round(Math.abs(pBot1.sx - pTop0.sx)));
+          const bh = Math.max(10, Math.round(Math.abs(pBot1.sy - pTop0.sy)));
+          ctx.fillStyle = p.rx > 0 ? "#240a4d" : "#0b194a";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = p.rx > 0 ? "#ff1ec8" : "#00f0ff";
+          ctx.fillRect(bx, by + bh - 3, bw, 3);
+        } else {
+          // Wooden / brass / ceramic planter base
+          const pTop0 = projectPoint(Math.cos(item.a0) * item.rTop, item.yTop, Math.sin(item.a0) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+          const pTop1 = projectPoint(Math.cos(item.a1) * item.rTop, item.yTop, Math.sin(item.a1) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+          const pBot1 = projectPoint(Math.cos(item.a1) * item.rBot, item.yBot, Math.sin(item.a1) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
+          const pBot0 = projectPoint(Math.cos(item.a0) * item.rBot, item.yBot, Math.sin(item.a0) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
 
-        const facing = Math.max(0, Math.min(1, 0.45 - p.depth / 90 - p.rx / 140));
-        const light = 18 + facing * 26;
-        ctx.beginPath();
-        ctx.moveTo(pTop0.sx, pTop0.sy);
-        ctx.lineTo(pTop1.sx, pTop1.sy);
-        ctx.lineTo(pBot1.sx, pBot1.sy);
-        ctx.lineTo(pBot0.sx, pBot0.sy);
-        ctx.closePath();
-        ctx.fillStyle = isCyber
-          ? "rgba(18, 22, 48, 0.9)"
-          : isInk
-          ? "#d6c8b4"
-          : isMetalRuby
-          ? hsl(41, 68, 24 + facing * 42)
-          : isCeramic
-          ? hsl(210, 18, 76 + facing * 20)
-          : isVintage
-          ? hsl(28, 46, 36 + facing * 18)
-          : hsl(18, 52, light);
-        ctx.fill();
-        ctx.strokeStyle = isCyber
-          ? "#22d3ee"
-          : isInk || isVintage
-          ? "#2b241d"
-          : isMetalRuby
-          ? "rgba(255, 240, 190, 0.35)"
-          : "rgba(0,0,0,0.18)";
-        ctx.lineWidth = isInk || isCyber || isVintage ? 1.2 : 0.7;
-        ctx.stroke();
+          const facing = Math.max(0, Math.min(1, 0.45 - p.depth / 90 - p.rx / 140));
+          const light = 18 + facing * 26;
+          ctx.beginPath();
+          ctx.moveTo(pTop0.sx, pTop0.sy);
+          ctx.lineTo(pTop1.sx, pTop1.sy);
+          ctx.lineTo(pBot1.sx, pBot1.sy);
+          ctx.lineTo(pBot0.sx, pBot0.sy);
+          ctx.closePath();
+          ctx.fillStyle = isInk
+            ? "#d6c8b4"
+            : isMetalRuby
+            ? hsl(41, 68, 24 + facing * 42)
+            : isCeramic
+            ? hsl(210, 18, 76 + facing * 20)
+            : isVintage
+            ? hsl(28, 46, 36 + facing * 18)
+            : hsl(18, 52, light);
+          ctx.fill();
+          ctx.strokeStyle = isInk || isVintage
+            ? "#2b241d"
+            : isMetalRuby
+            ? "rgba(255, 240, 190, 0.35)"
+            : "rgba(0,0,0,0.18)";
+          ctx.lineWidth = isInk || isVintage ? 1.2 : 0.7;
+          ctx.stroke();
+        }
       } else if (item.kind === "trunk") {
         const w = item.r * sc * 2;
         const h = item.h * sc;
         if (isCyber) {
-          ctx.fillStyle = "#1e1b4b";
+          const bx = Math.round(p.sx - w * 0.5);
+          const by = Math.round(p.sy - h * 0.5);
+          const bw = Math.round(w);
+          const bh = Math.round(h);
+          const tg = ctx.createLinearGradient(bx, by, bx + bw, by);
+          tg.addColorStop(0, "#1d0742");
+          tg.addColorStop(0.55, "#3a0e68");
+          tg.addColorStop(1, "#0f174a");
+          ctx.fillStyle = tg;
+          ctx.fillRect(bx, by, bw, bh);
+          // Horizontal glitch scanlines across trunk
+          ctx.fillStyle = "rgba(255, 30, 200, 0.55)";
+          ctx.fillRect(bx, by + Math.round(bh * 0.3), bw, 2);
+          ctx.fillStyle = "rgba(0, 240, 255, 0.55)";
+          ctx.fillRect(bx + 2, by + Math.round(bh * 0.7), Math.max(2, bw - 4), 2);
         } else if (isInk) {
           ctx.fillStyle = "#7c6855";
-        } else if (isMetalRuby) {
-          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
-          tg.addColorStop(0, "#4a3512");
-          tg.addColorStop(0.35, "#d4af37");
-          tg.addColorStop(0.55, "#fef3c7");
-          tg.addColorStop(1, "#3b2608");
-          ctx.fillStyle = tg;
-        } else if (isCeramic) {
-          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
-          tg.addColorStop(0, "#6b4c3b");
-          tg.addColorStop(0.32, "#b48a72");
-          tg.addColorStop(0.45, "#f5ebe4");
-          tg.addColorStop(1, "#4e3324");
-          ctx.fillStyle = tg;
-        } else {
-          // Cylindrical bark gradient
-          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
-          tg.addColorStop(0, "#2f1d12");
-          tg.addColorStop(0.32, "#63412b");
-          tg.addColorStop(0.65, "#4a301f");
-          tg.addColorStop(1, "#24150c");
-          ctx.fillStyle = tg;
-        }
-        ctx.fillRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
-        if (isInk || isCyber || isVintage) {
-          ctx.strokeStyle = isCyber ? "#f472b6" : "#1f1914";
+          ctx.fillRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
+          ctx.strokeStyle = "#1f1914";
           ctx.lineWidth = 1.2;
           ctx.strokeRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
-        } else if (!isMetalRuby && !isCeramic && w > 5) {
-          // Subtle bark grain lines
-          ctx.strokeStyle = "rgba(22, 12, 6, 0.45)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(p.sx - w * 0.16, p.sy - h * 0.42);
-          ctx.lineTo(p.sx - w * 0.12, p.sy + h * 0.42);
-          ctx.moveTo(p.sx + w * 0.18, p.sy - h * 0.35);
-          ctx.lineTo(p.sx + w * 0.15, p.sy + h * 0.35);
-          ctx.stroke();
+        } else {
+          if (isMetalRuby) {
+            const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+            tg.addColorStop(0, "#4a3512");
+            tg.addColorStop(0.35, "#d4af37");
+            tg.addColorStop(0.55, "#fef3c7");
+            tg.addColorStop(1, "#3b2608");
+            ctx.fillStyle = tg;
+          } else if (isCeramic) {
+            const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+            tg.addColorStop(0, "#6b4c3b");
+            tg.addColorStop(0.32, "#b48a72");
+            tg.addColorStop(0.45, "#f5ebe4");
+            tg.addColorStop(1, "#4e3324");
+            ctx.fillStyle = tg;
+          } else {
+            const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+            tg.addColorStop(0, "#2f1d12");
+            tg.addColorStop(0.32, "#63412b");
+            tg.addColorStop(0.65, "#4a301f");
+            tg.addColorStop(1, "#24150c");
+            ctx.fillStyle = tg;
+          }
+          ctx.fillRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
+          if (isVintage) {
+            ctx.strokeStyle = "#1f1914";
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
+          } else if (!isMetalRuby && !isCeramic && w > 5) {
+            ctx.strokeStyle = "rgba(22, 12, 6, 0.45)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(p.sx - w * 0.16, p.sy - h * 0.42);
+            ctx.lineTo(p.sx - w * 0.12, p.sy + h * 0.42);
+            ctx.moveTo(p.sx + w * 0.18, p.sy - h * 0.35);
+            ctx.lineTo(p.sx + w * 0.15, p.sy + h * 0.35);
+            ctx.stroke();
+          }
         }
+      } else if (item.kind === "cyberRing") {
+        // Glowing pixel-stepped orbital halo wrapping in 3D
+        const p0 = item._p0;
+        const p1 = item._p1;
+        ctx.save();
+        ctx.lineCap = "square";
+        // Outer cyan/magenta neon aura
+        ctx.strokeStyle = item.idx % 2 === 0 ? "rgba(0, 245, 255, 0.55)" : "rgba(255, 30, 200, 0.55)";
+        ctx.lineWidth = Math.max(4, 9 * sc);
+        ctx.beginPath();
+        ctx.moveTo(Math.round(p0.sx), Math.round(p0.sy));
+        ctx.lineTo(Math.round(p1.sx), Math.round(p1.sy));
+        ctx.stroke();
+
+        // Crisp bright white-cyan core
+        ctx.strokeStyle = item.idx % 5 === 0 ? "#a5f3fc" : "#ffffff";
+        ctx.lineWidth = Math.max(1.5, 3 * sc);
+        ctx.stroke();
+        ctx.restore();
       } else if (item.kind === "twig") {
         ctx.beginPath();
         ctx.moveTo(item._p0.sx, item._p0.sy);
@@ -526,16 +607,54 @@
           ctx.lineWidth = 1;
           ctx.stroke();
         } else if (isCyber) {
-          ctx.beginPath();
-          ctx.moveTo(p.sx, p.sy - ry * 1.15);
-          ctx.lineTo(p.sx + rx, p.sy + ry * 0.8);
-          ctx.lineTo(p.sx - rx, p.sy + ry * 0.8);
-          ctx.closePath();
-          ctx.fillStyle = hsl(state.treeHue, 85, 11, 0.82);
-          ctx.fill();
-          ctx.strokeStyle = hsl(state.treeHue, 100, 60, 0.85);
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
+          // Stepped 3D voxel / glitch-pixel blocks matching cyber-voxel aesthetic
+          const hash = Math.abs(Math.sin(item.angle * 17.3 + item.y * 0.13) * 1000);
+          const cyberPalette = [
+            "#041628", // Deep obsidian shadow voxel
+            "#09384c", // Dark cyber teal
+            "#00f0ff", // Electric cyan
+            "#ff1ec8", // Hot neon magenta
+            "#ffd600", // Laser yellow
+            "#ff2a3c", // Neon crimson
+            "#22ff66", // Acid emerald
+            "#041628"
+          ];
+          const hueShift = state.treeHue === 138 ? 0 : state.treeHue - 138;
+          const bw = Math.max(8, Math.round(rx * 0.95));
+          const bh = Math.max(7, Math.round(ry * 0.95));
+          const bx = Math.round(p.sx - bw * 0.5);
+          const by = Math.round(p.sy - bh * 0.5);
+
+          // Primary voxel block
+          const baseCol = cyberPalette[Math.floor(hash) % cyberPalette.length];
+          ctx.fillStyle = baseCol;
+          ctx.fillRect(bx, by, bw, bh);
+
+          // Secondary offset bright pixel block (creates jagged voxel silhouette)
+          const subW = Math.max(5, Math.round(bw * 0.55));
+          const subH = Math.max(5, Math.round(bh * 0.58));
+          const offX = (Math.floor(hash * 3) % 2 === 0 ? 1 : -1) * Math.round(bw * 0.32);
+          const offY = (Math.floor(hash * 5) % 2 === 0 ? -1 : 1) * Math.round(bh * 0.25);
+          const accentColor =
+            hueShift !== 0 && Math.floor(hash) % 3 === 0
+              ? hsl(state.treeHue, 96, 56)
+              : cyberPalette[(Math.floor(hash) + 2) % cyberPalette.length];
+          ctx.fillStyle = accentColor;
+          ctx.fillRect(bx + offX, by + offY, subW, subH);
+
+          // Horizontal scanline / code-matrix micro-bars inside foreground blocks
+          if (p.depth < 110 && bw > 11) {
+            const lineCol = Math.floor(hash * 7) % 2 === 0 ? "#00f5ff" : "#ffd600";
+            ctx.fillStyle = lineCol;
+            for (let s = 1; s < bh - 2; s += 4) {
+              ctx.fillRect(bx + 2, by + s, Math.max(3, bw - 5), 1.5);
+            }
+          }
+          // Frost acts as bright icy white-cyan pixel caps
+          if (frostAmt > 0.22 && item.frostBias > 0.48) {
+            ctx.fillStyle = `rgba(224, 248, 255, ${(frostAmt * 0.78).toFixed(2)})`;
+            ctx.fillRect(bx, by, bw, Math.max(2, Math.round(bh * 0.28)));
+          }
         } else if (isInk) {
           ctx.beginPath();
           ctx.ellipse(p.sx, p.sy, rx, ry, 0, 0, Math.PI * 2);
@@ -717,17 +836,24 @@
         const sz = item.size * sc;
         ctx.save();
         if (!isInk && !isVintage) {
-          const halo = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, sz * 2.2);
-          halo.addColorStop(0, "rgba(254, 240, 138, 0.85)");
-          halo.addColorStop(0.5, "rgba(250, 204, 21, 0.25)");
-          halo.addColorStop(1, "rgba(250, 204, 21, 0)");
+          const halo = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, sz * 2.4);
+          if (isCyber) {
+            halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+            halo.addColorStop(0.45, "rgba(56, 189, 248, 0.45)");
+            halo.addColorStop(1, "rgba(236, 72, 153, 0)");
+          } else {
+            halo.addColorStop(0, "rgba(254, 240, 138, 0.85)");
+            halo.addColorStop(0.5, "rgba(250, 204, 21, 0.25)");
+            halo.addColorStop(1, "rgba(250, 204, 21, 0)");
+          }
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(p.sx, p.sy, sz * 2.2, 0, Math.PI * 2);
+          ctx.arc(p.sx, p.sy, sz * 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
         // Faceted 3D beveled star topper
         const spikes = 5;
+        const cyberStarFacets = ["#ffffff", "#a5f3fc", "#f9a8d4", "#fef08a", "#e0f2fe"];
         for (let i = 0; i < spikes * 2; i++) {
           const a0 = -Math.PI / 2 + (i * Math.PI) / spikes;
           const a1 = -Math.PI / 2 + ((i + 1) * Math.PI) / spikes;
@@ -740,7 +866,7 @@
           ctx.closePath();
           const brightFacet = i % 2 === 0;
           ctx.fillStyle = isCyber
-            ? brightFacet ? "#fef08a" : "#eab308"
+            ? cyberStarFacets[i % cyberStarFacets.length]
             : isInk
             ? brightFacet ? "#f7e094" : "#d6b04d"
             : isVintage
@@ -751,8 +877,8 @@
           ctx.fill();
         }
         drawStarShape(ctx, p.sx, p.sy, 5, sz, sz * 0.42);
-        ctx.strokeStyle = isCyber ? "#fef08a" : isInk || isVintage ? "#2b2118" : "rgba(255,255,255,0.45)";
-        ctx.lineWidth = isInk || isVintage ? 1.5 : 1.0;
+        ctx.strokeStyle = isCyber ? "#ffffff" : isInk || isVintage ? "#2b2118" : "rgba(255,255,255,0.45)";
+        ctx.lineWidth = isInk || isVintage || isCyber ? 1.5 : 1.0;
         ctx.stroke();
         ctx.restore();
       }
@@ -916,6 +1042,59 @@
     ctx.moveTo(sx, sy - r * 1.48);
     ctx.lineTo(sx, sy - r * 0.86);
     ctx.stroke();
+
+    // Iridescent holographic crystal diamond ornaments in Cyberpunk mode
+    if (isCyber) {
+      const dr = r * 1.18;
+      const halo = ctx.createRadialGradient(sx, sy, 1, sx, sy, dr * 1.9);
+      halo.addColorStop(0, "rgba(255, 255, 255, 0.65)");
+      halo.addColorStop(0.45, "rgba(56, 189, 248, 0.28)");
+      halo.addColorStop(1, "rgba(236, 72, 153, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sx, sy, dr * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4-quadrant faceted holographic crystal diamond
+      const hw = dr * 0.78;
+      const hh = dr * 1.24;
+      const facets = [
+        [[0, -hh], [-hw, 0], [0, -hh * 0.08], "#ffffff"], // Top-left bright white-ice
+        [[0, -hh], [hw, 0], [0, -hh * 0.08], "#a5f3fc"], // Top-right cyan prism
+        [[-hw, 0], [0, hh], [0, hh * 0.08], "#f9a8d4"], // Bottom-left rose-magenta prism
+        [[hw, 0], [0, hh], [0, hh * 0.08], "#fef08a"] // Bottom-right champagne-rainbow
+      ];
+      for (const [pA, pB, pC, col] of facets) {
+        ctx.beginPath();
+        ctx.moveTo(sx + pA[0], sy + pA[1]);
+        ctx.lineTo(sx + pB[0], sy + pB[1]);
+        ctx.lineTo(sx + pC[0], sy + pC[1]);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+      // Inner center diamond facet
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - hh * 0.45);
+      ctx.lineTo(sx + hw * 0.42, sy);
+      ctx.lineTo(sx, sy + hh * 0.45);
+      ctx.lineTo(sx - hw * 0.42, sy);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.fill();
+
+      // Crisp crystal outline
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - hh);
+      ctx.lineTo(sx + hw, sy);
+      ctx.lineTo(sx, sy + hh);
+      ctx.lineTo(sx - hw, sy);
+      ctx.closePath();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      return;
+    }
 
     if (item.ornamentType === 0) {
       // Realistic Glass / Ceramic / Metallic Bauble

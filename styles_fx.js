@@ -9,7 +9,7 @@
     { id: "oil", name: "Oil Painting", icon: "🖌️", swatch: "linear-gradient(135deg, #78350f, #eab308)" },
     { id: "stainedglass", name: "Stained Glass", icon: "🪟", swatch: "linear-gradient(135deg, #0ea5e9, #f43f5e)" },
     { id: "ink", name: "Ink Sketch", icon: "✒️", swatch: "linear-gradient(135deg, #f5ebd6, #3f362c)" },
-    { id: "cyberpunk", name: "Cyberpunk Neon", icon: "⚡", swatch: "linear-gradient(135deg, #1e1b4b, #ec4899)" },
+    { id: "cyberpunk", name: "Cyberpunk Neon", icon: "⚡", swatch: "linear-gradient(135deg, #0047ff, #00f5ff, #ff1ec8)" },
     { id: "origami", name: "Origami Poly", icon: "📐", swatch: "linear-gradient(135deg, #e0f2fe, #34d399)" },
     { id: "metalruby", name: "Metal on Ruby", icon: "👑", swatch: "linear-gradient(135deg, #7f0921, #eab308)" }
   ];
@@ -182,30 +182,46 @@
       ctx.lineTo(w * 0.75, h);
       ctx.stroke();
     } else if (styleId === "cyberpunk") {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#090418");
-      g.addColorStop(0.65, "#170b33");
-      g.addColorStop(1, "#2a0845");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+      // Electric cobalt-blue sky & bright cyan digital floor matching cyber-voxel aesthetic
+      const horizonY = Math.round(h * 0.82);
+      const skyG = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyG.addColorStop(0, "#0044eb");
+      skyG.addColorStop(0.75, "#005cff");
+      skyG.addColorStop(1, "#007aff");
+      ctx.fillStyle = skyG;
+      ctx.fillRect(0, 0, w, horizonY);
 
-      // Perspective neon horizon grid
+      const floorG = ctx.createLinearGradient(0, horizonY, 0, h);
+      floorG.addColorStop(0, "#069eff");
+      floorG.addColorStop(0.4, "#15b8ff");
+      floorG.addColorStop(1, "#0284c7");
+      ctx.fillStyle = floorG;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Horizontal neon glitch bars in the sky around the tree
       ctx.save();
-      const horizonY = h * 0.74;
-      ctx.strokeStyle = "rgba(236, 72, 153, 0.35)";
-      ctx.lineWidth = 1;
-      for (let i = -8; i <= 8; i++) {
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5 + i * 24, horizonY);
-        ctx.lineTo(w * 0.5 + i * 115, h);
-        ctx.stroke();
+      const glitchColors = ["#00f5ff", "#ff2ad4", "#7dd3fc", "#f472b6"];
+      for (let i = 0; i < 42; i++) {
+        const gx = ((i * 197 + 43) % 97) / 97 * (w - 80);
+        const gy = ((i * 83 + 19) % 79) / 100 * h;
+        const gw = 18 + ((i * 37) % 68);
+        const gh = i % 3 === 0 ? 3 : 2;
+        const drift = Math.sin(timeSec * 2.2 + i) * 6;
+        ctx.fillStyle = glitchColors[i % glitchColors.length];
+        ctx.globalAlpha = 0.45 + (i % 3) * 0.18;
+        ctx.fillRect(Math.round(gx + drift), Math.round(gy), gw, gh);
       }
-      for (let j = 0; j < 7; j++) {
-        const yy = horizonY + Math.pow(j / 6, 1.7) * (h - horizonY);
-        ctx.beginPath();
-        ctx.moveTo(0, yy);
-        ctx.lineTo(w, yy);
-        ctx.stroke();
+
+      // Glitch shadow & magenta/cyan streaks on the cyan floor under the tree
+      const floorCenterX = w * 0.5;
+      const floorCenterY = horizonY + (h - horizonY) * 0.42;
+      for (let k = 0; k < 14; k++) {
+        const sw = 120 + ((k * 47) % 210);
+        const sx = floorCenterX - sw * 0.5 + (((k * 53) % 70) - 35);
+        const sy = floorCenterY - 24 + k * 5;
+        ctx.fillStyle = k % 3 === 0 ? "#ff1ec8" : k % 3 === 1 ? "#0b194a" : "#00f5ff";
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(Math.round(sx), Math.round(sy), sw, 3);
       }
       ctx.restore();
     } else if (styleId === "oil") {
@@ -453,24 +469,19 @@
 
     if (styleId === "cyberpunk") {
       targetCtx.drawImage(offCanvas, 0, 0);
-      // Chromatic aberration edge shift + bloom
+      // Crisp subtle CRT horizontal scanlines + localized glitch slice accents
       targetCtx.save();
-      targetCtx.globalCompositeOperation = "screen";
-      targetCtx.globalAlpha = 0.28;
-      targetCtx.drawImage(offCanvas, -4, 0);
-      targetCtx.drawImage(offCanvas, 4, 1);
-
-      targetCtx.globalAlpha = 0.22;
-      targetCtx.filter = "blur(8px) saturate(1.7)";
-      targetCtx.drawImage(offCanvas, 0, 0);
-      targetCtx.filter = "none";
-      targetCtx.restore();
-
-      // CRT scanlines
-      targetCtx.fillStyle = "rgba(0, 0, 0, 0.18)";
+      targetCtx.fillStyle = "rgba(0, 20, 80, 0.11)";
       for (let y = 0; y < height; y += 4) {
-        targetCtx.fillRect(0, y, width, 1.5);
+        targetCtx.fillRect(0, y, width, 1);
       }
+      // Subtle cyan/magenta edge glitch dashes near tree edges
+      targetCtx.globalAlpha = 0.25;
+      targetCtx.fillStyle = "#00f5ff";
+      targetCtx.fillRect(width * 0.24, height * 0.36, 48, 2);
+      targetCtx.fillStyle = "#ff2ad4";
+      targetCtx.fillRect(width * 0.68, height * 0.54, 54, 2);
+      targetCtx.restore();
       return;
     }
 
