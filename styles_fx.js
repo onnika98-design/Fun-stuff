@@ -4,7 +4,7 @@
   const ART_STYLES = [
     { id: "classic", name: "Classic 3D", icon: "✨", swatch: "linear-gradient(135deg, #1d3557, #10b981)" },
     { id: "vintage", name: "Vintage Print", icon: "📜", swatch: "linear-gradient(135deg, #efe4cc, #9f2d20)" },
-    { id: "ceramic", name: "Glossy Ceramic", icon: "🏺", swatch: "linear-gradient(135deg, #ffffff, #38bdf8)" },
+    { id: "ceramic", name: "Glossy Ceramic", icon: "🏺", swatch: "linear-gradient(135deg, #9dbad0, #8fc1ae, #f3dfd1)" },
     { id: "watercolor", name: "Watercolor", icon: "🎨", swatch: "linear-gradient(135deg, #fdf6ec, #6ee7b7)" },
     { id: "oil", name: "Oil Painting", icon: "🖌️", swatch: "linear-gradient(135deg, #78350f, #eab308)" },
     { id: "stainedglass", name: "Stained Glass", icon: "🪟", swatch: "linear-gradient(135deg, #0ea5e9, #f43f5e)" },
@@ -111,21 +111,49 @@
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     } else if (styleId === "ceramic") {
-      // Bright porcelain gallery studio + glossy tabletop horizon
+      // Soft powder slate-blue studio backdrop matching ceramic ornament photography
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#eef2f7");
-      g.addColorStop(0.68, "#dde5ef");
-      g.addColorStop(0.7, "#cbd5e1");
-      g.addColorStop(1, "#e2e8f0");
+      g.addColorStop(0, "#a8c3d8");
+      g.addColorStop(0.55, "#8faec6");
+      g.addColorStop(1, "#7c9db8");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft studio softbox highlight behind ceramic figurine
-      const glow = ctx.createRadialGradient(w * 0.46, h * 0.4, 15, w * 0.5, h * 0.48, w * 0.44);
-      glow.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
+      // Soft out-of-focus bokeh hanging ornaments in the background (gold, pearl, celadon & coral)
+      ctx.save();
+      const bokehOrnaments = [
+        { x: w * 0.14, y: h * 0.84, r: 74, c0: "#fff7ed", c1: "#d8b498", alpha: 0.72, blur: 10 },
+        { x: w * 0.2, y: h * 0.7, r: 34, c0: "#b8d6c8", c1: "#6d9685", alpha: 0.65, blur: 9 },
+        { x: w * 0.86, y: h * 0.42, r: 44, c0: "#fef08a", c1: "#92600e", alpha: 0.75, blur: 4 },
+        { x: w * 0.62, y: h * 0.08, r: 42, c0: "#fef9c3", c1: "#854d0e", alpha: 0.72, blur: 6 },
+        { x: w * 0.62, y: h * 0.88, r: 32, c0: "#fef08a", c1: "#78350f", alpha: 0.65, blur: 7 },
+        { x: w * 0.25, y: h * 0.56, r: 22, c0: "#fde68a", c1: "#92400e", alpha: 0.55, blur: 8 },
+        { x: w * 0.91, y: h * 0.74, r: 58, c0: "#fb927c", c1: "#c2412d", alpha: 0.52, blur: 10 },
+        { x: w * 0.08, y: h * 0.36, r: 46, c0: "#e05a47", c1: "#8c2416", alpha: 0.48, blur: 9 }
+      ];
+
+      for (const b of bokehOrnaments) {
+        // Subtle vertical hanging thread
+        ctx.filter = "none";
+        ctx.strokeStyle = "rgba(253, 230, 138, 0.28)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x, 0);
+        ctx.lineTo(b.x, b.y - b.r);
+        ctx.stroke();
+
+        ctx.filter = `blur(${b.blur}px)`;
+        ctx.globalAlpha = b.alpha;
+        const bg = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.08, b.x, b.y, b.r);
+        bg.addColorStop(0, b.c0);
+        bg.addColorStop(1, b.c1);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.filter = "none";
+      ctx.restore();
     } else if (styleId === "metalruby") {
       // Classy deep Ruby Red velvet backdrop with subtle gold art-deco diamond filigree
       const g = ctx.createRadialGradient(w * 0.5, h * 0.44, 30, w * 0.5, h * 0.5, w * 0.72);
@@ -366,14 +394,12 @@
 
     if (styleId === "ceramic") {
       targetCtx.drawImage(offCanvas, 0, 0);
-      // Soft glossy glaze bloom + studio sheen
-      targetCtx.save();
-      targetCtx.globalCompositeOperation = "screen";
-      targetCtx.globalAlpha = 0.22;
-      targetCtx.filter = "blur(5px) brightness(1.15)";
-      targetCtx.drawImage(offCanvas, 0, 0);
-      targetCtx.filter = "none";
-      targetCtx.restore();
+      // Soft photographic lens vignette preserving crisp porcelain highlights
+      const vig = targetCtx.createRadialGradient(width * 0.5, height * 0.5, width * 0.32, width * 0.5, height * 0.5, width * 0.74);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(35, 58, 78, 0.2)");
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(0, 0, width, height);
       return;
     }
 

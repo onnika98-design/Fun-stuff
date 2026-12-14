@@ -353,29 +353,103 @@
     const camDist = 660;
     const zoom = state.zoom || 1.0;
 
-    // Ground shadow
-    ctx.save();
-    const shadowGrad = ctx.createRadialGradient(cx, cy + 205 * zoom, 10, cx, cy + 205 * zoom, 190 * zoom);
-    if (
-      styleId === "ink" ||
-      styleId === "watercolor" ||
-      styleId === "origami" ||
-      styleId === "vintage" ||
-      styleId === "ceramic"
-    ) {
-      shadowGrad.addColorStop(0, "rgba(30, 41, 59, 0.24)");
-      shadowGrad.addColorStop(1, "rgba(30, 41, 59, 0)");
-    } else {
-      shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.55)");
-      shadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    // Ground shadow (skipped in Ceramic mode since the ornament hangs suspended)
+    if (styleId !== "ceramic") {
+      ctx.save();
+      const shadowGrad = ctx.createRadialGradient(cx, cy + 205 * zoom, 10, cx, cy + 205 * zoom, 190 * zoom);
+      if (
+        styleId === "ink" ||
+        styleId === "watercolor" ||
+        styleId === "origami" ||
+        styleId === "vintage"
+      ) {
+        shadowGrad.addColorStop(0, "rgba(30, 41, 59, 0.24)");
+        shadowGrad.addColorStop(1, "rgba(30, 41, 59, 0)");
+      } else {
+        shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.55)");
+        shadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      }
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 205 * zoom, 185 * zoom, 36 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.fillStyle = shadowGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 205 * zoom, 185 * zoom, 36 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
 
-    const primitives = buildScenePrimitives(state, timeSec);
+    const rawPrimitives = buildScenePrimitives(state, timeSec);
+    let primitives = rawPrimitives;
+
+    // For Glossy Ceramic mode: replace spiky foliage/pot with sculpted continuous porcelain tiers & champagne-pearl finial
+    if (styleId === "ceramic") {
+      const treeCfg = TREE_TYPES[state.treeType] || TREE_TYPES[0];
+      const treeBottomY = -140;
+      const treeHeight = 335 * treeCfg.heightScale;
+      primitives = rawPrimitives.filter(
+        (it) => it.kind !== "foliage" && it.kind !== "potPanel" && it.kind !== "trunk" && it.kind !== "twig"
+      );
+
+      // Champagne pearl spherical finial base suspended below the ceramic skirt
+      primitives.push({
+        kind: "ceramicPearlBase",
+        x: 0,
+        y: treeBottomY - 26,
+        z: 0,
+        r: 44 * Math.max(0.72, treeCfg.widthScale)
+      });
+
+      // Continuous sculpted porcelain tiers (4 to 6 smooth scalloped tiers + glossy apex cone)
+      const tierCount = Math.min(6, Math.max(4, Math.round(treeCfg.tiers * 0.55)));
+      const lobesPerRing = 18;
+      for (let tier = 0; tier < tierCount; tier++) {
+        const t = tier / tierCount;
+        const yTier = treeBottomY + t * (treeHeight * 0.86);
+        const rOuter = getTreeRadiusAt(t, treeCfg) * 0.96;
+        // Inner dark glaze underside ring for realistic tier overhang shadow
+        for (let i = 0; i < 12; i++) {
+          const theta = (i / 12) * Math.PI * 2 + tier * 0.4;
+          primitives.push({
+            kind: "ceramicShade",
+            x: Math.cos(theta) * rOuter * 0.55,
+            y: yTier - 9,
+            z: Math.sin(theta) * rOuter * 0.55,
+            rx: Math.max(18, rOuter * 0.52),
+            ry: 16
+          });
+        }
+        // Sculpted outer porcelain lobes (thick pillowy glaze scallops)
+        for (let i = 0; i < lobesPerRing; i++) {
+          const theta = (i / lobesPerRing) * Math.PI * 2 + tier * 0.35;
+          const wave = 1 + 0.08 * Math.sin(i * 3);
+          const dist = rOuter * 0.66 * wave;
+          primitives.push({
+            kind: "ceramicLobe",
+            x: Math.cos(theta) * dist,
+            y: yTier + (1 - t) * 4,
+            z: Math.sin(theta) * dist,
+            rx: Math.max(16, (34 + (1 - t) * 28) * treeCfg.widthScale),
+            ry: Math.max(14, 24 + (1 - t) * 14),
+            t,
+            theta
+          });
+        }
+      }
+      // Smooth upper porcelain neck & apex leading into gold star
+      for (let s = 0; s < 5; s++) {
+        const f = 0.72 + (s / 5) * 0.25;
+        const yApex = treeBottomY + f * treeHeight;
+        const rApex = Math.max(10, getTreeRadiusAt(f, treeCfg) * 0.75);
+        primitives.push({
+          kind: "ceramicLobe",
+          x: 0,
+          y: yApex,
+          z: 0,
+          rx: rApex,
+          ry: 24 * (1 - (s / 5) * 0.45),
+          t: f,
+          theta: 0
+        });
+      }
+    }
 
     // Add 3D tilted glowing orbital pixel rings around tree for Cyberpunk mode
     if (styleId === "cyberpunk") {
@@ -571,6 +645,76 @@
         ctx.lineWidth = Math.max(1.5, 3 * sc);
         ctx.stroke();
         ctx.restore();
+      } else if (item.kind === "ceramicPearlBase") {
+        // Luminous champagne-pearl spherical finial hanging underneath the ceramic tree
+        const pr = item.r * sc;
+        const pg = ctx.createRadialGradient(p.sx - pr * 0.3, p.sy - pr * 0.28, pr * 0.08, p.sx, p.sy, pr);
+        pg.addColorStop(0, "#fffdf9");
+        pg.addColorStop(0.28, "#f3dfd1");
+        pg.addColorStop(0.68, "#cfb09d");
+        pg.addColorStop(0.92, "#9f7f6d");
+        pg.addColorStop(1, "#e5cfc0"); // Soft bottom bounce glow
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, pr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp pearlescent softbox reflection
+        ctx.save();
+        ctx.translate(p.sx - pr * 0.34, p.sy - pr * 0.3);
+        ctx.rotate(-0.45);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pr * 0.26, pr * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (item.kind === "ceramicShade") {
+        const rx = item.rx * sc;
+        const ry = item.ry * sc;
+        const cerHue = state.treeHue === 138 ? 152 : state.treeHue;
+        const cerSat = state.treeHue === 138 ? 28 : 48;
+        ctx.fillStyle = hsl(cerHue + 4, cerSat + 4, 34, 0.92);
+        ctx.beginPath();
+        ctx.ellipse(p.sx, p.sy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.kind === "ceramicLobe") {
+        const rx = item.rx * sc;
+        const ry = item.ry * sc;
+        const cerHue = state.treeHue === 138 ? 152 : state.treeHue;
+        const cerSat = state.treeHue === 138 ? Math.max(12, 28 - frostAmt * 16) : Math.max(18, 56 - frostAmt * 30);
+        const frontLight = Math.max(0, Math.min(1, 0.62 - p.depth / 260 - p.rx / 340));
+        const baseL = 56 + frontLight * 18 + frostAmt * 18;
+
+        const cg = ctx.createRadialGradient(
+          p.sx - rx * 0.28,
+          p.sy - ry * 0.42,
+          rx * 0.05,
+          p.sx,
+          p.sy,
+          rx * 1.08
+        );
+        cg.addColorStop(0, "#ffffff");
+        cg.addColorStop(0.16, hsl(cerHue, cerSat, Math.min(92, baseL + 16)));
+        cg.addColorStop(0.58, hsl(cerHue, cerSat, Math.min(78, baseL)));
+        cg.addColorStop(0.88, hsl(cerHue + 4, cerSat + 6, Math.max(24, baseL - 22)));
+        cg.addColorStop(1, hsl(cerHue, cerSat, Math.min(84, baseL + 6)));
+
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(p.sx, p.sy, rx, ry * 1.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Liquid-gloss white highlight streak on front-facing porcelain folds
+        if (p.depth < 70) {
+          ctx.save();
+          ctx.translate(p.sx - rx * 0.28, p.sy - ry * 0.34);
+          ctx.rotate(-0.48);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * 0.28, ry * 0.14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       } else if (item.kind === "twig") {
         ctx.beginPath();
         ctx.moveTo(item._p0.sx, item._p0.sy);
@@ -835,7 +979,7 @@
       } else if (item.kind === "topper") {
         const sz = item.size * sc;
         ctx.save();
-        if (!isInk && !isVintage) {
+        if (!isInk && !isVintage && !isCeramic) {
           const halo = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, sz * 2.4);
           if (isCyber) {
             halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
@@ -851,8 +995,28 @@
           ctx.arc(p.sx, p.sy, sz * 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Faceted 3D beveled star topper
-        const spikes = 5;
+
+        // In Ceramic mode: vertical 24k gold hanging ribbon/rod + jump-ring into star topper
+        if (isCeramic) {
+          const rodW = Math.max(3, 5.5 * sc);
+          const rodGrad = ctx.createLinearGradient(p.sx - rodW, 0, p.sx + rodW, 0);
+          rodGrad.addColorStop(0, "#92400e");
+          rodGrad.addColorStop(0.38, "#fef08a");
+          rodGrad.addColorStop(0.65, "#eab308");
+          rodGrad.addColorStop(1, "#78350f");
+          ctx.fillStyle = rodGrad;
+          ctx.fillRect(p.sx - rodW * 0.5, 0, rodW, Math.max(0, p.sy - sz * 1.15));
+
+          // Eyelet jump-ring
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy - sz * 1.02, Math.max(3, 4.5 * sc), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Faceted 3D beveled star topper (6-point sculptural gold star in Ceramic mode)
+        const spikes = isCeramic ? 6 : 5;
         const cyberStarFacets = ["#ffffff", "#a5f3fc", "#f9a8d4", "#fef08a", "#e0f2fe"];
         for (let i = 0; i < spikes * 2; i++) {
           const a0 = -Math.PI / 2 + (i * Math.PI) / spikes;
@@ -871,13 +1035,21 @@
             ? brightFacet ? "#f7e094" : "#d6b04d"
             : isVintage
             ? brightFacet ? "#e6c36e" : "#b88a36"
+            : isCeramic
+            ? brightFacet ? "#fef08a" : "#b45309"
             : isMetalRuby
             ? brightFacet ? "#fffbeb" : "#d4af37"
             : brightFacet ? "#fef08a" : "#ca8a04";
           ctx.fill();
         }
-        drawStarShape(ctx, p.sx, p.sy, 5, sz, sz * 0.42);
-        ctx.strokeStyle = isCyber ? "#ffffff" : isInk || isVintage ? "#2b2118" : "rgba(255,255,255,0.45)";
+        drawStarShape(ctx, p.sx, p.sy, spikes, sz, sz * 0.42);
+        ctx.strokeStyle = isCyber
+          ? "#ffffff"
+          : isInk || isVintage
+          ? "#2b2118"
+          : isCeramic
+          ? "#fde68a"
+          : "rgba(255,255,255,0.45)";
         ctx.lineWidth = isInk || isVintage || isCyber ? 1.5 : 1.0;
         ctx.stroke();
         ctx.restore();
@@ -1035,13 +1207,51 @@
       ctx.fill();
     }
 
-    // Realistic brass/silver wire hanger loop + hook
-    ctx.strokeStyle = isInk || isVintage ? "#2b241d" : isMetalRuby ? "#fef3c7" : "#eab308";
-    ctx.lineWidth = Math.max(1, 1.35 * sc);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy - r * 1.48);
-    ctx.lineTo(sx, sy - r * 0.86);
-    ctx.stroke();
+    // Realistic brass/silver wire hanger loop + hook (skip in Ceramic where gems are embedded)
+    if (!isCeramic) {
+      ctx.strokeStyle = isInk || isVintage ? "#2b241d" : isMetalRuby ? "#fef3c7" : "#eab308";
+      ctx.lineWidth = Math.max(1, 1.35 * sc);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r * 1.48);
+      ctx.lineTo(sx, sy - r * 0.86);
+      ctx.stroke();
+    }
+
+    // Embedded sparkling pavé rhinestone / crystal clusters in Ceramic mode
+    if (isCeramic && item.ornamentType === 0) {
+      const gr = r * 0.92;
+      const isAqua = item.idx % 3 === 1;
+      const gemPalette = isAqua
+        ? ["#e0f2fe", "#67e8f9", "#0e7490", "#ffffff"]
+        : ["#fef3c7", "#f5d0b5", "#b45309", "#ffffff"];
+
+      // Gold bezel setting
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.arc(sx, sy, gr * 1.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Multi-faceted pavé crystal stones
+      const facets = [
+        [0, 0, gr * 0.46, gemPalette[0]],
+        [-gr * 0.42, -gr * 0.25, gr * 0.34, gemPalette[3]],
+        [gr * 0.4, -gr * 0.28, gr * 0.32, gemPalette[1]],
+        [-gr * 0.32, gr * 0.4, gr * 0.34, gemPalette[1]],
+        [gr * 0.36, gr * 0.36, gr * 0.34, gemPalette[2]]
+      ];
+      for (const [fx, fy, fr, fc] of facets) {
+        ctx.fillStyle = fc;
+        ctx.beginPath();
+        ctx.arc(sx + fx, sy + fy, fr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Sharp white sparkle glint
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(sx - gr * 0.22, sy - gr * 0.22, gr * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
 
     // Iridescent holographic crystal diamond ornaments in Cyberpunk mode
     if (isCyber) {
