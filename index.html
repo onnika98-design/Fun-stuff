@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b101b" />
   <title>Christmas Tree Customizer Studio</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -28,14 +29,14 @@
           <span class="angle-pill" id="angle-readout">0°</span>
         </label>
 
-        <button type="button" id="btn-randomize" class="btn btn-secondary" title="Randomize tree &amp; style">
-          Randomize
+        <button type="button" id="btn-randomize" class="btn btn-secondary btn-compact" title="Randomize tree &amp; style" aria-label="Randomize">
+          <span aria-hidden="true">🎲</span><span class="btn-text">Randomize</span>
         </button>
-        <button type="button" id="btn-reset" class="btn btn-secondary" title="Reset to defaults">
-          Reset
+        <button type="button" id="btn-reset" class="btn btn-secondary btn-compact" title="Reset to defaults" aria-label="Reset">
+          <span aria-hidden="true">↺</span><span class="btn-text">Reset</span>
         </button>
-        <button type="button" id="btn-export" class="btn btn-primary" title="Download rendered image as PNG">
-          Export PNG
+        <button type="button" id="btn-export" class="btn btn-primary btn-compact" title="Download rendered image as PNG" aria-label="Export PNG">
+          <span aria-hidden="true">⬇</span><span class="btn-text">Export</span>
         </button>
       </div>
     </header>
@@ -53,7 +54,7 @@
           </div>
 
           <div class="stage-hud-bottom">
-            <span class="drag-hint">Drag horizontally to orbit 360° · Scroll to zoom</span>
+            <span class="drag-hint" id="drag-hint">Drag horizontally to orbit 360° · Scroll to zoom</span>
             <div class="stage-quick-btns">
               <button type="button" class="mini-btn" id="btn-lights-toggle" aria-pressed="true" title="Toggle warm fairy lights">
                 ✨ Lights: On
@@ -84,9 +85,16 @@
           <span class="customizer-sub">Tune every detail live</span>
         </div>
 
+        <nav class="mobile-tabs" id="mobile-tabs" role="tablist" aria-label="Customizer categories">
+          <button type="button" class="mobile-tab active" role="tab" aria-selected="true" data-tab="tree">🎄 Tree</button>
+          <button type="button" class="mobile-tab" role="tab" aria-selected="false" data-tab="ornaments">🔴 Deco</button>
+          <button type="button" class="mobile-tab" role="tab" aria-selected="false" data-tab="streamers">🎀 Ribbon</button>
+          <button type="button" class="mobile-tab" role="tab" aria-selected="false" data-tab="spin">🔄 360°</button>
+        </nav>
+
         <div class="customizer-scroll">
           <!-- 360 Degree View Group -->
-          <div class="control-group control-group-highlight">
+          <div class="control-group control-group-highlight" data-tab-panel="spin">
             <div class="group-title-row">
               <h3>360° Turntable</h3>
               <label class="inline-switch" for="toggle-360-side">
@@ -106,7 +114,7 @@
           </div>
 
           <!-- Tree Type & Colour Group -->
-          <div class="control-group">
+          <div class="control-group is-active-tab" data-tab-panel="tree">
             <h3>Christmas Tree</h3>
 
             <div class="slider-field">
@@ -146,7 +154,7 @@
           </div>
 
           <!-- Ornaments Group -->
-          <div class="control-group">
+          <div class="control-group" data-tab-panel="ornaments">
             <h3>Ornaments</h3>
 
             <div class="slider-field">
@@ -186,7 +194,7 @@
           </div>
 
           <!-- Streamers Group -->
-          <div class="control-group">
+          <div class="control-group" data-tab-panel="streamers">
             <h3>Streamers &amp; Garlands</h3>
 
             <div class="slider-field">

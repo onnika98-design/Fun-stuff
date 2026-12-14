@@ -185,6 +185,9 @@
       const active = el.dataset.styleId === state.artStyle;
       el.classList.toggle("active", active);
       el.setAttribute("aria-checked", active ? "true" : "false");
+      if (active && window.innerWidth <= 768) {
+        el.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      }
     });
   }
 
@@ -276,31 +279,124 @@
     link.click();
   });
 
-  // Drag horizontally on stage to orbit 360° + wheel to zoom
+  // Mobile category tab switching
+  const mobileTabs = document.getElementById("mobile-tabs");
+  const tabPanels = document.querySelectorAll("[data-tab-panel]");
+
+  if (mobileTabs) {
+    mobileTabs.querySelectorAll(".mobile-tab").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        const target = tabBtn.dataset.tab;
+        mobileTabs.querySelectorAll(".mobile-tab").forEach((b) => {
+          const isTarget = b === tabBtn;
+          b.classList.toggle("active", isTarget);
+          b.setAttribute("aria-selected", isTarget ? "true" : "false");
+        });
+        tabPanels.forEach((panel) => {
+          panel.classList.toggle("is-active-tab", panel.dataset.tabPanel === target);
+        });
+      });
+    });
+  }
+
+  // Adaptive hint copy for touch/phone vs desktop
+  const dragHintEl = document.getElementById("drag-hint");
+  function updateGestureHint() {
+    if (!dragHintEl) return;
+    const isTouch = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+    dragHintEl.textContent = isTouch
+      ? "Swipe to orbit 360° · Pinch to zoom · Double-tap to spin"
+      : "Drag horizontally to orbit 360° · Scroll to zoom";
+  }
+  updateGestureHint();
+  window.addEventListener("resize", updateGestureHint);
+
+  // Orbit 360° (1-finger/mouse drag) + Pinch-to-Zoom (2 fingers) + Double-tap spin
+  const activePointers = new Map();
   let dragging = false;
   let lastX = 0;
+  let lastPinchDist = null;
+  let lastTapTime = 0;
+  let downX = 0;
+  let downY = 0;
+
+  function getPinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return null;
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
 
   stageEl.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
-    dragging = true;
-    lastX = e.clientX;
     stageEl.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      dragging = true;
+      lastX = e.clientX;
+      downX = e.clientX;
+      downY = e.clientY;
+      lastPinchDist = null;
+    } else if (activePointers.size === 2) {
+      dragging = false;
+      lastPinchDist = getPinchDistance();
+    }
   });
 
   stageEl.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - lastX;
-    lastX = e.clientX;
-    state.angle = (state.angle + dx * 0.65 + 360) % 360;
-    syncUI();
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const dist = getPinchDistance();
+      if (dist && lastPinchDist) {
+        const delta = (dist - lastPinchDist) * 0.0045;
+        state.zoom = Math.max(0.7, Math.min(1.45, state.zoom + delta));
+      }
+      lastPinchDist = dist;
+      return;
+    }
+
+    if (dragging && activePointers.size === 1) {
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      state.angle = (state.angle + dx * 0.65 + 360) % 360;
+      syncUI();
+    }
   });
 
-  stageEl.addEventListener("pointerup", () => {
-    dragging = false;
-  });
-  stageEl.addEventListener("pointercancel", () => {
-    dragging = false;
-  });
+  function handlePointerEnd(e) {
+    const wasSingleTap =
+      activePointers.has(e.pointerId) &&
+      activePointers.size === 1 &&
+      Math.hypot(e.clientX - downX, e.clientY - downY) < 8;
+
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      lastPinchDist = null;
+    }
+    if (activePointers.size === 1) {
+      const remaining = Array.from(activePointers.values())[0];
+      lastX = remaining.x;
+      dragging = true;
+    } else {
+      dragging = false;
+    }
+
+    // Double-tap on stage toggles 360° spin
+    if (wasSingleTap && e.type === "pointerup") {
+      const now = performance.now();
+      if (now - lastTapTime < 300) {
+        setSpin360(!state.spin360);
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+      }
+    }
+  }
+
+  stageEl.addEventListener("pointerup", handlePointerEnd);
+  stageEl.addEventListener("pointercancel", handlePointerEnd);
 
   stageEl.addEventListener(
     "wheel",
