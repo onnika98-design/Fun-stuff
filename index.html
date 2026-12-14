@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Tree Customizer Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎄</span>
+        <div>
+          <h1>Holiday Tree Studio</h1>
+          <p class="subtitle">360° Tree, Ornament, Streamer &amp; Art Style Customizer</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="toggle-360" for="toggle-360-input" title="Toggle continuous 360° turntable rotation">
+          <input type="checkbox" id="toggle-360-input" />
+          <span class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </span>
+          <span class="toggle-label">360° Spin</span>
+          <span class="angle-pill" id="angle-readout">0°</span>
+        </label>
+
+        <button type="button" id="btn-randomize" class="btn btn-secondary" title="Randomize tree &amp; style">
+          Randomize
+        </button>
+        <button type="button" id="btn-reset" class="btn btn-secondary" title="Reset to defaults">
+          Reset
+        </button>
+        <button type="button" id="btn-export" class="btn btn-primary" title="Download rendered image as PNG">
+          Export PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left/Center: Stage + 10-Option Art Style Bar -->
+      <section class="stage-column">
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="tree-canvas" width="900" height="760"></canvas>
+
+          <div class="stage-hud-top">
+            <span class="hud-badge" id="hud-tree-type">Balsam Fir</span>
+            <span class="hud-badge hud-badge-accent" id="hud-art-style">Classic 3D Studio</span>
+          </div>
+
+          <div class="stage-hud-bottom">
+            <span class="drag-hint">Drag horizontally to orbit 360° · Scroll to zoom</span>
+            <div class="stage-quick-btns">
+              <button type="button" class="mini-btn" id="btn-lights-toggle" aria-pressed="true" title="Toggle warm fairy lights">
+                ✨ Lights: On
+              </button>
+              <button type="button" class="mini-btn" id="btn-snow-toggle" aria-pressed="true" title="Toggle gentle snowfall">
+                ❄️ Snow: On
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10-Option Art Style Bar -->
+        <section class="art-style-bar-wrap" aria-label="Art Style Selector">
+          <div class="bar-header">
+            <span class="bar-title">Art Style</span>
+            <span class="bar-count" id="art-style-counter">1 / 10</span>
+          </div>
+          <div class="art-style-bar" id="art-style-bar" role="radiogroup" aria-label="Choose art style">
+            <!-- Populated by app.js with 10 art style buttons -->
+          </div>
+        </section>
+      </section>
+
+      <!-- Right: Customizer Bar with Sliders -->
+      <aside class="customizer-bar" aria-label="Tree Customizer Controls">
+        <div class="customizer-header">
+          <h2>Customizer</h2>
+          <span class="customizer-sub">Tune every detail live</span>
+        </div>
+
+        <div class="customizer-scroll">
+          <!-- 360 Degree View Group -->
+          <div class="control-group control-group-highlight">
+            <div class="group-title-row">
+              <h3>360° Turntable</h3>
+              <label class="inline-switch" for="toggle-360-side">
+                <input type="checkbox" id="toggle-360-side" />
+                <span class="inline-switch-track"></span>
+                <span class="inline-switch-text" id="spin-status-text">Off</span>
+              </label>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-angle">Rotation Angle</label>
+                <span class="value-badge" id="val-angle">0°</span>
+              </div>
+              <input type="range" id="slider-angle" min="0" max="360" step="1" value="0" />
+            </div>
+          </div>
+
+          <!-- Tree Type & Colour Group -->
+          <div class="control-group">
+            <h3>Christmas Tree</h3>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-tree-type">Tree Type</label>
+                <span class="value-badge" id="val-tree-type">Balsam Fir</span>
+              </div>
+              <input type="range" id="slider-tree-type" min="0" max="5" step="1" value="0" />
+              <div class="tick-labels">
+                <span>Fir</span>
+                <span>Spruce</span>
+                <span>Alpine</span>
+                <span>Slim</span>
+                <span>Spiral</span>
+                <span>Rustic</span>
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-tree-hue">Tree Colour</label>
+                <span class="swatch-readout">
+                  <span class="swatch-dot" id="swatch-tree"></span>
+                  <span class="value-badge" id="val-tree-hue">Forest Pine</span>
+                </span>
+              </div>
+              <input type="range" id="slider-tree-hue" class="hue-slider" min="0" max="360" step="1" value="138" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-tree-frost">Snow Flock / Frost</label>
+                <span class="value-badge" id="val-tree-frost">20%</span>
+              </div>
+              <input type="range" id="slider-tree-frost" min="0" max="100" step="1" value="20" />
+            </div>
+          </div>
+
+          <!-- Ornaments Group -->
+          <div class="control-group">
+            <h3>Ornaments</h3>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-ornament-type">Ornament Style</label>
+                <span class="value-badge" id="val-ornament-type">Classic Baubles</span>
+              </div>
+              <input type="range" id="slider-ornament-type" min="0" max="5" step="1" value="0" />
+              <div class="tick-labels">
+                <span>Baubles</span>
+                <span>Stars</span>
+                <span>Candy</span>
+                <span>Icicles</span>
+                <span>Lanterns</span>
+                <span>Bells</span>
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-ornament-color">Ornament Colour</label>
+                <span class="swatch-readout">
+                  <span class="swatch-dot" id="swatch-ornament"></span>
+                  <span class="value-badge" id="val-ornament-color">Festive Mix</span>
+                </span>
+              </div>
+              <input type="range" id="slider-ornament-color" class="hue-slider-mix" min="0" max="360" step="1" value="0" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-ornament-density">Ornament Amount</label>
+                <span class="value-badge" id="val-ornament-density">65%</span>
+              </div>
+              <input type="range" id="slider-ornament-density" min="0" max="100" step="1" value="65" />
+            </div>
+          </div>
+
+          <!-- Streamers Group -->
+          <div class="control-group">
+            <h3>Streamers &amp; Garlands</h3>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-streamer-type">Streamer Type</label>
+                <span class="value-badge" id="val-streamer-type">Fluffy Tinsel</span>
+              </div>
+              <input type="range" id="slider-streamer-type" min="0" max="6" step="1" value="1" />
+              <div class="tick-labels">
+                <span>None</span>
+                <span>Tinsel</span>
+                <span>Pearls</span>
+                <span>Ribbon</span>
+                <span>Berries</span>
+                <span>Neon</span>
+                <span>Bunting</span>
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-streamer-color">Streamer Colour</label>
+                <span class="swatch-readout">
+                  <span class="swatch-dot" id="swatch-streamer"></span>
+                  <span class="value-badge" id="val-streamer-color">Champagne Gold</span>
+                </span>
+              </div>
+              <input type="range" id="slider-streamer-color" class="hue-slider-streamer" min="0" max="360" step="1" value="44" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-streamer-turns">Streamer Wrap Loops</label>
+                <span class="value-badge" id="val-streamer-turns">5 loops</span>
+              </div>
+              <input type="range" id="slider-streamer-turns" min="2" max="9" step="1" value="5" />
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="styles_fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
