@@ -3,15 +3,15 @@
 (function (global) {
   const ART_STYLES = [
     { id: "classic", name: "Classic 3D", icon: "✨", swatch: "linear-gradient(135deg, #1d3557, #10b981)" },
+    { id: "vintage", name: "Vintage Print", icon: "📜", swatch: "linear-gradient(135deg, #efe4cc, #9f2d20)" },
+    { id: "ceramic", name: "Glossy Ceramic", icon: "🏺", swatch: "linear-gradient(135deg, #ffffff, #38bdf8)" },
     { id: "watercolor", name: "Watercolor", icon: "🎨", swatch: "linear-gradient(135deg, #fdf6ec, #6ee7b7)" },
     { id: "oil", name: "Oil Painting", icon: "🖌️", swatch: "linear-gradient(135deg, #78350f, #eab308)" },
-    { id: "pixel", name: "Pixel Art", icon: "👾", swatch: "linear-gradient(135deg, #312e81, #22d3ee)" },
-    { id: "cyberpunk", name: "Cyberpunk Neon", icon: "⚡", swatch: "linear-gradient(135deg, #1e1b4b, #ec4899)" },
     { id: "stainedglass", name: "Stained Glass", icon: "🪟", swatch: "linear-gradient(135deg, #0ea5e9, #f43f5e)" },
     { id: "ink", name: "Ink Sketch", icon: "✒️", swatch: "linear-gradient(135deg, #f5ebd6, #3f362c)" },
-    { id: "popart", name: "Pop Art", icon: "💥", swatch: "linear-gradient(135deg, #facc15, #ef4444)" },
+    { id: "cyberpunk", name: "Cyberpunk Neon", icon: "⚡", swatch: "linear-gradient(135deg, #1e1b4b, #ec4899)" },
     { id: "origami", name: "Origami Poly", icon: "📐", swatch: "linear-gradient(135deg, #e0f2fe, #34d399)" },
-    { id: "snowglobe", name: "Snowglobe", icon: "🔮", swatch: "linear-gradient(135deg, #475569, #e2e8f0)" }
+    { id: "metalruby", name: "Metal on Ruby", icon: "👑", swatch: "linear-gradient(135deg, #7f0921, #eab308)" }
   ];
 
   // Offscreen buffers reused across frames
@@ -58,6 +58,106 @@
       wash.addColorStop(1, "rgba(247, 241, 229, 0)");
       ctx.fillStyle = wash;
       ctx.fillRect(0, 0, w, h);
+    } else if (styleId === "vintage") {
+      // Aged cream paper + authentic vintage wallpaper pattern (diamonds, rosettes & atomic starbursts)
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, "#f4ead2");
+      g.addColorStop(0.7, "#e8d8b5");
+      g.addColorStop(1, "#d5bf93");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Repeating vintage wallpaper trellis & mid-century starburst pattern
+      ctx.save();
+      const tile = 68;
+      for (let y = tile * 0.5; y < h; y += tile) {
+        const rowShift = Math.floor(y / tile) % 2 === 0 ? 0 : tile * 0.5;
+        for (let x = tile * 0.5 - tile; x < w + tile; x += tile) {
+          const px = x + rowShift;
+          // Subtle vintage diamond lattice
+          ctx.strokeStyle = "rgba(125, 92, 56, 0.14)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px, y - tile * 0.42);
+          ctx.lineTo(px + tile * 0.42, y);
+          ctx.lineTo(px, y + tile * 0.42);
+          ctx.lineTo(px - tile * 0.42, y);
+          ctx.closePath();
+          ctx.stroke();
+
+          // Vintage 8-point starburst / rosette motif
+          ctx.strokeStyle = "rgba(154, 48, 36, 0.15)";
+          ctx.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const a = (k * Math.PI) / 4;
+            const len = k % 2 === 0 ? 11 : 7;
+            ctx.moveTo(px - Math.cos(a) * len, y - Math.sin(a) * len);
+            ctx.lineTo(px + Math.cos(a) * len, y + Math.sin(a) * len);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(62, 92, 72, 0.18)";
+          ctx.beginPath();
+          ctx.arc(px, y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Subtle warm radial halo behind tree so silhouette pops cleanly over wallpaper
+      const halo = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.36);
+      halo.addColorStop(0, "rgba(250, 242, 224, 0.72)");
+      halo.addColorStop(1, "rgba(250, 242, 224, 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (styleId === "ceramic") {
+      // Bright porcelain gallery studio + glossy tabletop horizon
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "#eef2f7");
+      g.addColorStop(0.68, "#dde5ef");
+      g.addColorStop(0.7, "#cbd5e1");
+      g.addColorStop(1, "#e2e8f0");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft studio softbox highlight behind ceramic figurine
+      const glow = ctx.createRadialGradient(w * 0.46, h * 0.4, 15, w * 0.5, h * 0.48, w * 0.44);
+      glow.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    } else if (styleId === "metalruby") {
+      // Classy deep Ruby Red velvet backdrop with subtle gold art-deco diamond filigree
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.44, 30, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, "#880d27");
+      g.addColorStop(0.45, "#590617");
+      g.addColorStop(1, "#220209");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle classy gold filigree lattice on ruby background
+      ctx.save();
+      const step = 76;
+      ctx.strokeStyle = "rgba(234, 179, 8, 0.085)";
+      ctx.lineWidth = 1;
+      for (let y = 0; y <= h + step; y += step) {
+        for (let x = 0; x <= w + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - step * 0.5);
+          ctx.lineTo(x + step * 0.5, y);
+          ctx.lineTo(x, y + step * 0.5);
+          ctx.lineTo(x - step * 0.5, y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      // Subtle warm golden floor shimmer beneath the metal tree
+      const floorGlow = ctx.createRadialGradient(w * 0.5, h * 0.78, 10, w * 0.5, h * 0.78, w * 0.34);
+      floorGlow.addColorStop(0, "rgba(250, 204, 21, 0.16)");
+      floorGlow.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     } else if (styleId === "ink") {
       const g = ctx.createRadialGradient(w * 0.5, h * 0.48, 30, w * 0.5, h * 0.5, w * 0.7);
       g.addColorStop(0, "#fbf5e6");
@@ -81,24 +181,6 @@
       ctx.moveTo(w * 0.2, 0);
       ctx.lineTo(w * 0.75, h);
       ctx.stroke();
-    } else if (styleId === "popart") {
-      ctx.fillStyle = "#fef08a";
-      ctx.fillRect(0, 0, w, h);
-      // Comic sunburst rays
-      const cx = w * 0.5;
-      const cy = h * 0.52;
-      const rays = 18;
-      ctx.fillStyle = "rgba(249, 115, 22, 0.28)";
-      for (let i = 0; i < rays; i += 2) {
-        const a0 = (i / rays) * Math.PI * 2;
-        const a1 = ((i + 1) / rays) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(a0) * w, cy + Math.sin(a0) * w);
-        ctx.lineTo(cx + Math.cos(a1) * w, cy + Math.sin(a1) * w);
-        ctx.closePath();
-        ctx.fill();
-      }
     } else if (styleId === "cyberpunk") {
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, "#090418");
@@ -135,14 +217,8 @@
     } else if (styleId === "stainedglass") {
       ctx.fillStyle = "#090d16";
       ctx.fillRect(0, 0, w, h);
-    } else if (styleId === "snowglobe") {
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#1c1917");
-      g.addColorStop(1, "#0c0a09");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
     } else {
-      // Classic 3D & Pixel backdrop
+      // Classic 3D backdrop
       const g = ctx.createRadialGradient(w * 0.5, h * 0.44, 25, w * 0.5, h * 0.5, w * 0.72);
       g.addColorStop(0, "#1e3252");
       g.addColorStop(0.65, "#0f192d");
@@ -151,8 +227,8 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Subtle stars in night styles
-    if (styleId === "classic" || styleId === "pixel") {
+    // Subtle stars in classic night style
+    if (styleId === "classic") {
       ctx.fillStyle = "rgba(255,255,255,0.45)";
       for (let i = 0; i < 36; i++) {
         const sx = ((i * 193) % 997) / 997 * w;
@@ -177,34 +253,23 @@
     // 1. Draw base backdrop + 3D tree onto offscreen buffer
     offCtx.clearRect(0, 0, width, height);
     drawBackdrop(offCtx, width, height, styleId, timeSec);
-
-    if (styleId === "snowglobe") {
-      // Clip interior inside globe sphere before drawing tree
-      offCtx.save();
-      const gx = width * 0.5;
-      const gy = height * 0.48;
-      const gr = Math.min(width, height) * 0.43;
-      const sky = offCtx.createRadialGradient(gx, gy - gr * 0.2, 20, gx, gy, gr);
-      sky.addColorStop(0, "#293b5f");
-      sky.addColorStop(1, "#121c31");
-      offCtx.fillStyle = sky;
-      offCtx.beginPath();
-      offCtx.arc(gx, gy, gr, 0, Math.PI * 2);
-      offCtx.fill();
-      offCtx.clip();
-
-      global.TreeEngine.renderTree3D(offCtx, width, height, state, timeSec, styleId);
-      if (state.snowOn) drawSnowflakes(offCtx, width, height, timeSec, "rgba(255,255,255,0.88)");
-      offCtx.restore();
-    } else {
-      global.TreeEngine.renderTree3D(offCtx, width, height, state, timeSec, styleId);
-      if (state.snowOn) {
-        const snowTint =
-          styleId === "ink" || styleId === "watercolor" || styleId === "origami"
-            ? "rgba(148, 163, 184, 0.55)"
-            : "rgba(255, 255, 255, 0.82)";
-        drawSnowflakes(offCtx, width, height, timeSec, snowTint);
-      }
+    global.TreeEngine.renderTree3D(offCtx, width, height, state, timeSec, styleId);
+    if (state.snowOn) {
+      const snowTint =
+        styleId === "ink" ||
+        styleId === "watercolor" ||
+        styleId === "origami" ||
+        styleId === "vintage" ||
+        styleId === "ceramic"
+          ? styleId === "vintage"
+            ? "rgba(255, 250, 238, 0.75)"
+            : styleId === "ceramic"
+            ? "rgba(255, 255, 255, 0.85)"
+            : "rgba(148, 163, 184, 0.55)"
+          : styleId === "metalruby"
+          ? "rgba(254, 240, 138, 0.55)"
+          : "rgba(255, 255, 255, 0.82)";
+      drawSnowflakes(offCtx, width, height, timeSec, snowTint);
     }
 
     // 2. Apply Art Style Finish onto targetCtx
@@ -220,6 +285,105 @@
         targetCtx.fillStyle = vig;
         targetCtx.fillRect(0, 0, width, height);
       }
+      return;
+    }
+
+    if (styleId === "vintage") {
+      targetCtx.drawImage(offCanvas, 0, 0);
+      targetCtx.save();
+
+      // Subtle print paper tooth / stipple grain
+      targetCtx.fillStyle = "rgba(82, 54, 26, 0.04)";
+      for (let y = 0; y < height; y += 6) {
+        for (let x = (y % 12 === 0 ? 0 : 3); x < width; x += 12) {
+          targetCtx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      // Ornate vintage graphic poster double border + corner ornaments
+      const pad = 18;
+      targetCtx.strokeStyle = "#5c261d";
+      targetCtx.lineWidth = 3;
+      targetCtx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+      targetCtx.strokeStyle = "#3f5a47";
+      targetCtx.lineWidth = 1.2;
+      targetCtx.strokeRect(pad + 7, pad + 7, width - (pad + 7) * 2, height - (pad + 7) * 2);
+
+      // Corner diamond medallions
+      const corners = [
+        [pad + 7, pad + 7],
+        [width - pad - 7, pad + 7],
+        [pad + 7, height - pad - 7],
+        [width - pad - 7, height - pad - 7]
+      ];
+      targetCtx.fillStyle = "#8c2d22";
+      for (const [cx, cy] of corners) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx, cy - 8);
+        targetCtx.lineTo(cx + 8, cy);
+        targetCtx.lineTo(cx, cy + 8);
+        targetCtx.lineTo(cx - 8, cy);
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+
+      // Vintage typography banner plaque
+      targetCtx.fillStyle = "rgba(244, 234, 210, 0.92)";
+      targetCtx.fillRect(width * 0.5 - 120, height - 48, 240, 24);
+      targetCtx.strokeStyle = "#5c261d";
+      targetCtx.lineWidth = 1.2;
+      targetCtx.strokeRect(width * 0.5 - 120, height - 48, 240, 24);
+      targetCtx.fillStyle = "#4b1f18";
+      targetCtx.font = "bold 12px Georgia, 'Times New Roman', serif";
+      targetCtx.textAlign = "center";
+      targetCtx.fillText("✦  JOYEUX NOËL · VINTAGE EDITION  ✦", width * 0.5, height - 32);
+
+      // Warm aged vignette
+      const vig = targetCtx.createRadialGradient(width * 0.5, height * 0.5, width * 0.3, width * 0.5, height * 0.5, width * 0.72);
+      vig.addColorStop(0, "rgba(120, 80, 30, 0)");
+      vig.addColorStop(1, "rgba(92, 58, 24, 0.24)");
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(0, 0, width, height);
+      targetCtx.restore();
+      return;
+    }
+
+    if (styleId === "ceramic") {
+      targetCtx.drawImage(offCanvas, 0, 0);
+      // Soft glossy glaze bloom + studio sheen
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = "screen";
+      targetCtx.globalAlpha = 0.22;
+      targetCtx.filter = "blur(5px) brightness(1.15)";
+      targetCtx.drawImage(offCanvas, 0, 0);
+      targetCtx.filter = "none";
+      targetCtx.restore();
+      return;
+    }
+
+    if (styleId === "metalruby") {
+      targetCtx.drawImage(offCanvas, 0, 0);
+      targetCtx.save();
+      // Subtle specular metallic bloom
+      targetCtx.globalCompositeOperation = "screen";
+      targetCtx.globalAlpha = 0.16;
+      targetCtx.filter = "blur(6px) contrast(1.15)";
+      targetCtx.drawImage(offCanvas, 0, 0);
+      targetCtx.filter = "none";
+      targetCtx.globalCompositeOperation = "source-over";
+      targetCtx.globalAlpha = 1;
+
+      // Classy champagne-gold hairline frame + ruby vignette
+      const vig = targetCtx.createRadialGradient(width * 0.5, height * 0.48, width * 0.28, width * 0.5, height * 0.5, width * 0.72);
+      vig.addColorStop(0, "rgba(0,0,0,0)");
+      vig.addColorStop(1, "rgba(18, 0, 5, 0.52)");
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(0, 0, width, height);
+
+      targetCtx.strokeStyle = "rgba(234, 179, 8, 0.45)";
+      targetCtx.lineWidth = 1.5;
+      targetCtx.strokeRect(16, 16, width - 32, height - 32);
+      targetCtx.restore();
       return;
     }
 
@@ -241,41 +405,6 @@
         targetCtx.lineTo(width, y + ((y % 18) - 9) * 0.3);
         targetCtx.stroke();
       }
-      targetCtx.restore();
-      return;
-    }
-
-    if (styleId === "pixel") {
-      // Crisp 16-bit Pixel Art quantization
-      const pxSize = 7;
-      const sw = Math.max(40, Math.floor(width / pxSize));
-      const sh = Math.max(40, Math.floor(height / pxSize));
-      sampleCanvas.width = sw;
-      sampleCanvas.height = sh;
-      sampleCtx.imageSmoothingEnabled = false;
-      sampleCtx.drawImage(offCanvas, 0, 0, sw, sh);
-
-      const img = sampleCtx.getImageData(0, 0, sw, sh);
-      const d = img.data;
-      // Posterize to 6 levels per channel + slight Bayer threshold
-      for (let y = 0; y < sh; y++) {
-        for (let x = 0; x < sw; x++) {
-          const idx = (y * sw + x) * 4;
-          const bayer = ((x & 1) * 2 + (y & 1) - 1.5) * 14;
-          d[idx] = Math.min(255, Math.max(0, Math.round((d[idx] + bayer) / 48) * 48));
-          d[idx + 1] = Math.min(255, Math.max(0, Math.round((d[idx + 1] + bayer) / 48) * 48));
-          d[idx + 2] = Math.min(255, Math.max(0, Math.round((d[idx + 2] + bayer) / 48) * 48));
-        }
-      }
-      sampleCtx.putImageData(img, 0, 0);
-
-      targetCtx.save();
-      targetCtx.imageSmoothingEnabled = false;
-      targetCtx.drawImage(sampleCanvas, 0, 0, width, height);
-      // Subtle pixel grid lines
-      targetCtx.fillStyle = "rgba(0,0,0,0.08)";
-      for (let x = 0; x < width; x += pxSize) targetCtx.fillRect(x, 0, 1, height);
-      for (let y = 0; y < height; y += pxSize) targetCtx.fillRect(0, y, width, 1);
       targetCtx.restore();
       return;
     }
@@ -414,91 +543,6 @@
       targetCtx.strokeRect(20, 20, width - 40, height - 40);
       targetCtx.restore();
       return;
-    }
-
-    if (styleId === "popart") {
-      // High-contrast comic posterization + Ben-Day halftone dots
-      const dot = 10;
-      const cols = Math.floor(width / dot);
-      const rows = Math.floor(height / dot);
-      sampleCanvas.width = cols;
-      sampleCanvas.height = rows;
-      sampleCtx.drawImage(offCanvas, 0, 0, cols, rows);
-      const data = sampleCtx.getImageData(0, 0, cols, rows).data;
-
-      targetCtx.drawImage(offCanvas, 0, 0);
-      // Overlay Ben-Day comic halftone grid
-      targetCtx.save();
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const i = (r * cols + c) * 4;
-          const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
-          const rad = (1 - lum) * (dot * 0.36);
-          if (rad > 0.7) {
-            targetCtx.fillStyle = "rgba(15, 23, 42, 0.28)";
-            targetCtx.beginPath();
-            targetCtx.arc(c * dot + dot * 0.5, r * dot + dot * 0.5, rad, 0, Math.PI * 2);
-            targetCtx.fill();
-          }
-        }
-      }
-      // Bold comic border
-      targetCtx.strokeStyle = "#0f172a";
-      targetCtx.lineWidth = 10;
-      targetCtx.strokeRect(5, 5, width - 10, height - 10);
-      targetCtx.restore();
-      return;
-    }
-
-    if (styleId === "snowglobe") {
-      targetCtx.drawImage(offCanvas, 0, 0);
-      const gx = width * 0.5;
-      const gy = height * 0.48;
-      const gr = Math.min(width, height) * 0.43;
-
-      targetCtx.save();
-      // Glass dome rim & specular highlight
-      targetCtx.strokeStyle = "rgba(226, 232, 240, 0.65)";
-      targetCtx.lineWidth = 4;
-      targetCtx.beginPath();
-      targetCtx.arc(gx, gy, gr, 0, Math.PI * 2);
-      targetCtx.stroke();
-
-      // Curved glass reflection arc
-      targetCtx.strokeStyle = "rgba(255, 255, 255, 0.36)";
-      targetCtx.lineWidth = 8;
-      targetCtx.lineCap = "round";
-      targetCtx.beginPath();
-      targetCtx.arc(gx, gy, gr * 0.88, -Math.PI * 0.78, -Math.PI * 0.48);
-      targetCtx.stroke();
-
-      // Ornate wooden/brass pedestal base
-      const baseTopY = gy + gr * 0.84;
-      const baseGrad = targetCtx.createLinearGradient(gx - gr * 0.6, baseTopY, gx + gr * 0.6, baseTopY);
-      baseGrad.addColorStop(0, "#451a03");
-      baseGrad.addColorStop(0.5, "#92400e");
-      baseGrad.addColorStop(1, "#451a03");
-      targetCtx.fillStyle = baseGrad;
-      targetCtx.beginPath();
-      targetCtx.moveTo(gx - gr * 0.48, baseTopY);
-      targetCtx.lineTo(gx + gr * 0.48, baseTopY);
-      targetCtx.lineTo(gx + gr * 0.62, baseTopY + 56);
-      targetCtx.lineTo(gx - gr * 0.62, baseTopY + 56);
-      targetCtx.closePath();
-      targetCtx.fill();
-
-      // Brass plaque
-      targetCtx.fillStyle = "#eab308";
-      targetCtx.fillRect(gx - 58, baseTopY + 18, 116, 20);
-      targetCtx.fillStyle = "#451a03";
-      targetCtx.font = "bold 11px Georgia, serif";
-      targetCtx.textAlign = "center";
-      targetCtx.fillText("WINTER 2026", gx, baseTopY + 32);
-
-      // Warm vintage sepia tint
-      targetCtx.fillStyle = "rgba(180, 130, 70, 0.1)";
-      targetCtx.fillRect(0, 0, width, height);
-      targetCtx.restore();
     }
   }
 

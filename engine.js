@@ -356,7 +356,13 @@
     // Ground shadow
     ctx.save();
     const shadowGrad = ctx.createRadialGradient(cx, cy + 205 * zoom, 10, cx, cy + 205 * zoom, 190 * zoom);
-    if (styleId === "ink" || styleId === "watercolor" || styleId === "origami") {
+    if (
+      styleId === "ink" ||
+      styleId === "watercolor" ||
+      styleId === "origami" ||
+      styleId === "vintage" ||
+      styleId === "ceramic"
+    ) {
       shadowGrad.addColorStop(0, "rgba(30, 41, 59, 0.24)");
       shadowGrad.addColorStop(1, "rgba(30, 41, 59, 0)");
     } else {
@@ -394,19 +400,23 @@
     const isInk = styleId === "ink";
     const isOrigami = styleId === "origami";
     const isWatercolor = styleId === "watercolor";
+    const isVintage = styleId === "vintage";
+    const isCeramic = styleId === "ceramic";
+    const isMetalRuby = styleId === "metalruby";
 
     for (const item of projected) {
       const p = item._p;
       const sc = p.scale;
 
       if (item.kind === "potPanel") {
-        // Wooden / metallic planter base
+        // Wooden / brass / ceramic planter base
         const pTop0 = projectPoint(Math.cos(item.a0) * item.rTop, item.yTop, Math.sin(item.a0) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
         const pTop1 = projectPoint(Math.cos(item.a1) * item.rTop, item.yTop, Math.sin(item.a1) * item.rTop, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
         const pBot1 = projectPoint(Math.cos(item.a1) * item.rBot, item.yBot, Math.sin(item.a1) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
         const pBot0 = projectPoint(Math.cos(item.a0) * item.rBot, item.yBot, Math.sin(item.a0) * item.rBot, cosY, sinY, cosP, sinP, fov, camDist, cx, cy, zoom);
 
-        const light = 22 + Math.max(0, -p.depth / 50) * 14;
+        const facing = Math.max(0, Math.min(1, 0.45 - p.depth / 90 - p.rx / 140));
+        const light = 18 + facing * 26;
         ctx.beginPath();
         ctx.moveTo(pTop0.sx, pTop0.sy);
         ctx.lineTo(pTop1.sx, pTop1.sy);
@@ -417,40 +427,94 @@
           ? "rgba(18, 22, 48, 0.9)"
           : isInk
           ? "#d6c8b4"
-          : hsl(12, 58, light);
+          : isMetalRuby
+          ? hsl(41, 68, 24 + facing * 42)
+          : isCeramic
+          ? hsl(210, 18, 76 + facing * 20)
+          : isVintage
+          ? hsl(28, 46, 36 + facing * 18)
+          : hsl(18, 52, light);
         ctx.fill();
-        ctx.strokeStyle = isCyber ? "#22d3ee" : isInk ? "#2b241d" : "rgba(0,0,0,0.22)";
-        ctx.lineWidth = isInk || isCyber ? 1.4 : 0.8;
+        ctx.strokeStyle = isCyber
+          ? "#22d3ee"
+          : isInk || isVintage
+          ? "#2b241d"
+          : isMetalRuby
+          ? "rgba(255, 240, 190, 0.35)"
+          : "rgba(0,0,0,0.18)";
+        ctx.lineWidth = isInk || isCyber || isVintage ? 1.2 : 0.7;
         ctx.stroke();
       } else if (item.kind === "trunk") {
         const w = item.r * sc * 2;
         const h = item.h * sc;
-        ctx.fillStyle = isCyber ? "#1e1b4b" : isInk ? "#7c6855" : "#4a3222";
+        if (isCyber) {
+          ctx.fillStyle = "#1e1b4b";
+        } else if (isInk) {
+          ctx.fillStyle = "#7c6855";
+        } else if (isMetalRuby) {
+          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+          tg.addColorStop(0, "#4a3512");
+          tg.addColorStop(0.35, "#d4af37");
+          tg.addColorStop(0.55, "#fef3c7");
+          tg.addColorStop(1, "#3b2608");
+          ctx.fillStyle = tg;
+        } else if (isCeramic) {
+          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+          tg.addColorStop(0, "#6b4c3b");
+          tg.addColorStop(0.32, "#b48a72");
+          tg.addColorStop(0.45, "#f5ebe4");
+          tg.addColorStop(1, "#4e3324");
+          ctx.fillStyle = tg;
+        } else {
+          // Cylindrical bark gradient
+          const tg = ctx.createLinearGradient(p.sx - w * 0.5, p.sy, p.sx + w * 0.5, p.sy);
+          tg.addColorStop(0, "#2f1d12");
+          tg.addColorStop(0.32, "#63412b");
+          tg.addColorStop(0.65, "#4a301f");
+          tg.addColorStop(1, "#24150c");
+          ctx.fillStyle = tg;
+        }
         ctx.fillRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
-        if (isInk || isCyber) {
+        if (isInk || isCyber || isVintage) {
           ctx.strokeStyle = isCyber ? "#f472b6" : "#1f1914";
           ctx.lineWidth = 1.2;
           ctx.strokeRect(p.sx - w * 0.5, p.sy - h * 0.5, w, h);
+        } else if (!isMetalRuby && !isCeramic && w > 5) {
+          // Subtle bark grain lines
+          ctx.strokeStyle = "rgba(22, 12, 6, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p.sx - w * 0.16, p.sy - h * 0.42);
+          ctx.lineTo(p.sx - w * 0.12, p.sy + h * 0.42);
+          ctx.moveTo(p.sx + w * 0.18, p.sy - h * 0.35);
+          ctx.lineTo(p.sx + w * 0.15, p.sy + h * 0.35);
+          ctx.stroke();
         }
       } else if (item.kind === "twig") {
         ctx.beginPath();
         ctx.moveTo(item._p0.sx, item._p0.sy);
         ctx.lineTo(item._p1.sx, item._p1.sy);
-        ctx.strokeStyle = isCyber ? "#a855f7" : isInk ? "#2a2118" : "#5c3d28";
+        ctx.strokeStyle = isCyber
+          ? "#a855f7"
+          : isInk || isVintage
+          ? "#2a2118"
+          : isMetalRuby
+          ? "#d4af37"
+          : "#5c3d28";
         ctx.lineWidth = Math.max(2, 4.2 * sc);
         ctx.lineCap = "round";
         ctx.stroke();
       } else if (item.kind === "foliage") {
         const rx = item.rx * sc;
         const ry = item.ry * sc;
-        // Lighting from front-left-top
-        const frontLight = Math.max(0, Math.min(1, 0.55 - p.depth / 260 - p.rx / 360));
-        const baseL = 17 + item.shade * 20 + frontLight * 18;
-        const sat = Math.max(18, 72 - frostAmt * 42);
+        // Lighting from front-left-top + depth AO
+        const depthAO = Math.max(0.45, Math.min(1.08, 0.85 - p.depth / 380));
+        const frontLight = Math.max(0, Math.min(1, 0.58 - p.depth / 260 - p.rx / 360));
+        const baseL = (15 + item.shade * 20 + frontLight * 20) * depthAO;
+        const sat = Math.max(18, 70 - frostAmt * 42);
         const finalL = baseL + frostAmt * item.frostBias * 38;
 
         if (isOrigami) {
-          // Crisp faceted geometric triangle
           ctx.beginPath();
           ctx.moveTo(p.sx, p.sy - ry * 1.35);
           ctx.lineTo(p.sx + rx * 1.1, p.sy + ry * 0.9);
@@ -480,41 +544,151 @@
           ctx.strokeStyle = "#1e1b18";
           ctx.lineWidth = 1.2;
           ctx.stroke();
-          // Hatching strokes
           ctx.beginPath();
           ctx.moveTo(p.sx - rx * 0.55, p.sy - ry * 0.25);
           ctx.lineTo(p.sx + rx * 0.35, p.sy + ry * 0.45);
           ctx.strokeStyle = "rgba(30, 27, 24, 0.55)";
           ctx.lineWidth = 0.9;
           ctx.stroke();
-        } else {
-          // Layered pine needle tuft
-          const grad = ctx.createRadialGradient(
-            p.sx - rx * 0.2,
-            p.sy - ry * 0.3,
-            rx * 0.1,
+        } else if (isVintage) {
+          // Mid-century graphic print bough: muted retro ink + subtle dark umber edge
+          const vHue = state.treeHue === 138 ? 148 : state.treeHue;
+          const vSat = Math.max(22, sat * 0.62);
+          const vL = Math.min(84, finalL + 10);
+          ctx.beginPath();
+          ctx.moveTo(p.sx - rx * 0.95, p.sy + ry * 0.42);
+          ctx.quadraticCurveTo(p.sx, p.sy - ry * 1.15, p.sx + rx * 0.95, p.sy + ry * 0.42);
+          ctx.lineTo(p.sx + rx * 0.48, p.sy + ry * 0.86);
+          ctx.lineTo(p.sx, p.sy + ry * 0.68);
+          ctx.lineTo(p.sx - rx * 0.48, p.sy + ry * 0.86);
+          ctx.closePath();
+          ctx.fillStyle = hsl(vHue, vSat, vL, 0.95);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(42, 31, 22, 0.65)";
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          if (frostAmt > 0.14 && item.frostBias > 0.45) {
+            ctx.fillStyle = `rgba(248, 240, 222, ${(frostAmt * 0.65).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(p.sx, p.sy - ry * 0.18, rx * 0.56, ry * 0.34, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isCeramic) {
+          // Glossy glazed ceramic bough lobe with studio softbox sheen
+          const cSat = Math.min(88, sat + 10);
+          const cg = ctx.createRadialGradient(
+            p.sx - rx * 0.28,
+            p.sy - ry * 0.38,
+            rx * 0.06,
             p.sx,
             p.sy,
-            rx * 1.1
+            rx * 1.05
           );
-          const topColor = hsl(state.treeHue, sat, Math.min(96, finalL + 10), isWatercolor ? 0.68 : 0.96);
-          const edgeColor = hsl(state.treeHue - 8, sat * 0.95, Math.max(8, finalL - 12), isWatercolor ? 0.58 : 0.98);
-          grad.addColorStop(0, topColor);
-          grad.addColorStop(1, edgeColor);
-
-          ctx.fillStyle = grad;
+          cg.addColorStop(0, "#ffffff");
+          cg.addColorStop(0.18, hsl(state.treeHue, cSat, Math.min(82, finalL + 26)));
+          cg.addColorStop(0.65, hsl(state.treeHue, cSat, Math.min(64, finalL + 4)));
+          cg.addColorStop(1, hsl(state.treeHue - 6, cSat, Math.max(12, finalL - 14)));
+          ctx.fillStyle = cg;
           ctx.beginPath();
-          ctx.moveTo(p.sx - rx, p.sy + ry * 0.4);
-          ctx.quadraticCurveTo(p.sx, p.sy - ry * 1.25, p.sx + rx, p.sy + ry * 0.4);
-          ctx.quadraticCurveTo(p.sx + rx * 0.5, p.sy + ry * 0.95, p.sx, p.sy + ry * 0.78);
-          ctx.quadraticCurveTo(p.sx - rx * 0.5, p.sy + ry * 0.95, p.sx - rx, p.sy + ry * 0.4);
+          ctx.ellipse(p.sx, p.sy, rx * 0.96, ry * 0.88, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp glazed porcelain specular streak
+          ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.beginPath();
+          ctx.ellipse(p.sx - rx * 0.28, p.sy - ry * 0.32, rx * 0.26, ry * 0.14, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (frostAmt > 0.15 && item.frostBias > 0.45) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${(frostAmt * 0.55).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(p.sx + rx * 0.1, p.sy - ry * 0.22, rx * 0.45, ry * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isMetalRuby) {
+          // Sculpted brushed champagne-gold / anodized metallic pine spray
+          const metalHue = state.treeHue === 138 ? 43 : (43 * 0.65 + state.treeHue * 0.35);
+          const metalSat = state.treeHue === 138 ? 64 : 52;
+          const mg = ctx.createLinearGradient(p.sx - rx, p.sy - ry, p.sx + rx, p.sy + ry);
+          mg.addColorStop(0, hsl(metalHue - 6, metalSat, Math.max(16, finalL * 0.65)));
+          mg.addColorStop(0.32, hsl(metalHue, metalSat + 10, Math.min(82, finalL + 28)));
+          mg.addColorStop(0.5, hsl(metalHue + 4, 42, Math.min(94, finalL + 42)));
+          mg.addColorStop(0.74, hsl(metalHue, metalSat, Math.min(62, finalL + 8)));
+          mg.addColorStop(1, hsl(metalHue - 8, metalSat, Math.max(12, finalL * 0.45)));
+
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.moveTo(p.sx - rx * 0.98, p.sy + ry * 0.45);
+          ctx.lineTo(p.sx - rx * 0.42, p.sy - ry * 0.55);
+          ctx.lineTo(p.sx, p.sy - ry * 1.12);
+          ctx.lineTo(p.sx + rx * 0.42, p.sy - ry * 0.55);
+          ctx.lineTo(p.sx + rx * 0.98, p.sy + ry * 0.45);
+          ctx.lineTo(p.sx + rx * 0.42, p.sy + ry * 0.85);
+          ctx.lineTo(p.sx, p.sy + ry * 0.62);
+          ctx.lineTo(p.sx - rx * 0.42, p.sy + ry * 0.85);
           ctx.closePath();
           ctx.fill();
 
-          if (frostAmt > 0.12 && item.frostBias > 0.45) {
-            ctx.fillStyle = `rgba(244, 249, 255, ${(frostAmt * 0.62 * item.frostBias).toFixed(2)})`;
+          ctx.strokeStyle = "rgba(255, 246, 205, 0.45)";
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        } else {
+          // Realistic layered pine bough spray with serrated needle silhouette & fine needle strokes
+          const alpha = isWatercolor ? 0.68 : 0.98;
+          const grad = ctx.createRadialGradient(
+            p.sx - rx * 0.22,
+            p.sy - ry * 0.35,
+            rx * 0.08,
+            p.sx,
+            p.sy + ry * 0.1,
+            rx * 1.15
+          );
+          const tipL = Math.min(94, finalL + 14);
+          const midL = Math.max(12, finalL);
+          const deepL = Math.max(6, finalL - 16);
+          grad.addColorStop(0, hsl(state.treeHue + 4, sat, tipL, alpha));
+          grad.addColorStop(0.55, hsl(state.treeHue, sat * 0.98, midL, alpha));
+          grad.addColorStop(1, hsl(state.treeHue - 10, sat * 0.9, deepL, alpha));
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          // Serrated organic pine-spray perimeter (7 scalloped needle points)
+          ctx.moveTo(p.sx - rx, p.sy + ry * 0.38);
+          ctx.lineTo(p.sx - rx * 0.68, p.sy - ry * 0.28);
+          ctx.lineTo(p.sx - rx * 0.38, p.sy - ry * 0.08);
+          ctx.lineTo(p.sx - rx * 0.18, p.sy - ry * 0.96);
+          ctx.lineTo(p.sx, p.sy - ry * 0.55);
+          ctx.lineTo(p.sx + rx * 0.22, p.sy - ry * 0.94);
+          ctx.lineTo(p.sx + rx * 0.42, p.sy - ry * 0.1);
+          ctx.lineTo(p.sx + rx * 0.72, p.sy - ry * 0.24);
+          ctx.lineTo(p.sx + rx, p.sy + ry * 0.38);
+          ctx.lineTo(p.sx + rx * 0.58, p.sy + ry * 0.88);
+          ctx.lineTo(p.sx + rx * 0.22, p.sy + ry * 0.64);
+          ctx.lineTo(p.sx, p.sy + ry * 0.92);
+          ctx.lineTo(p.sx - rx * 0.24, p.sy + ry * 0.64);
+          ctx.lineTo(p.sx - rx * 0.58, p.sy + ry * 0.88);
+          ctx.closePath();
+          ctx.fill();
+
+          // Fine pine needle strokes on foreground boughs for organic conifer texture
+          if (!isWatercolor && p.depth < 110 && rx > 11) {
+            ctx.strokeStyle = hsl(state.treeHue + 6, Math.max(15, sat - 8), Math.min(92, tipL + 8), 0.36);
+            ctx.lineWidth = Math.max(0.8, 1.15 * sc);
+            ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.ellipse(p.sx, p.sy - ry * 0.2, rx * 0.72, ry * 0.45, 0, 0, Math.PI * 2);
+            for (let n = -3; n <= 3; n++) {
+              const nx = p.sx + n * rx * 0.22;
+              const ny = p.sy + Math.abs(n) * ry * 0.08;
+              ctx.moveTo(nx, ny);
+              ctx.lineTo(nx + n * rx * 0.1, ny + ry * 0.46);
+            }
+            ctx.stroke();
+          }
+
+          if (frostAmt > 0.12 && item.frostBias > 0.42) {
+            ctx.fillStyle = `rgba(244, 249, 255, ${(frostAmt * 0.66 * item.frostBias).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(p.sx, p.sy - ry * 0.18, rx * 0.68, ry * 0.38, 0, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -542,21 +716,43 @@
       } else if (item.kind === "topper") {
         const sz = item.size * sc;
         ctx.save();
-        if (!isInk) {
-          const halo = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, sz * 2.1);
+        if (!isInk && !isVintage) {
+          const halo = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, sz * 2.2);
           halo.addColorStop(0, "rgba(254, 240, 138, 0.85)");
           halo.addColorStop(0.5, "rgba(250, 204, 21, 0.25)");
           halo.addColorStop(1, "rgba(250, 204, 21, 0)");
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(p.sx, p.sy, sz * 2.1, 0, Math.PI * 2);
+          ctx.arc(p.sx, p.sy, sz * 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
-        drawStarShape(ctx, p.sx, p.sy, 5, sz, sz * 0.44);
-        ctx.fillStyle = isCyber ? "#facc15" : isInk ? "#f5d061" : "#fde047";
-        ctx.fill();
-        ctx.strokeStyle = isCyber ? "#fef08a" : isInk ? "#1f1914" : "#ca8a04";
-        ctx.lineWidth = isInk ? 1.6 : 1.2;
+        // Faceted 3D beveled star topper
+        const spikes = 5;
+        for (let i = 0; i < spikes * 2; i++) {
+          const a0 = -Math.PI / 2 + (i * Math.PI) / spikes;
+          const a1 = -Math.PI / 2 + ((i + 1) * Math.PI) / spikes;
+          const r0 = i % 2 === 0 ? sz : sz * 0.42;
+          const r1 = i % 2 === 0 ? sz * 0.42 : sz;
+          ctx.beginPath();
+          ctx.moveTo(p.sx, p.sy);
+          ctx.lineTo(p.sx + Math.cos(a0) * r0, p.sy + Math.sin(a0) * r0);
+          ctx.lineTo(p.sx + Math.cos(a1) * r1, p.sy + Math.sin(a1) * r1);
+          ctx.closePath();
+          const brightFacet = i % 2 === 0;
+          ctx.fillStyle = isCyber
+            ? brightFacet ? "#fef08a" : "#eab308"
+            : isInk
+            ? brightFacet ? "#f7e094" : "#d6b04d"
+            : isVintage
+            ? brightFacet ? "#e6c36e" : "#b88a36"
+            : isMetalRuby
+            ? brightFacet ? "#fffbeb" : "#d4af37"
+            : brightFacet ? "#fef08a" : "#ca8a04";
+          ctx.fill();
+        }
+        drawStarShape(ctx, p.sx, p.sy, 5, sz, sz * 0.42);
+        ctx.strokeStyle = isCyber ? "#fef08a" : isInk || isVintage ? "#2b2118" : "rgba(255,255,255,0.45)";
+        ctx.lineWidth = isInk || isVintage ? 1.5 : 1.0;
         ctx.stroke();
         ctx.restore();
       }
@@ -566,9 +762,12 @@
   function drawStreamerSegment(ctx, item, sc, timeSec, styleId) {
     const p0 = item._p0;
     const p1 = item._p1;
-    const hue = item.hue;
     const isInk = styleId === "ink";
     const isCyber = styleId === "cyberpunk";
+    const isVintage = styleId === "vintage";
+    const isMetalRuby = styleId === "metalruby";
+    const hue = isMetalRuby ? 43 : item.hue;
+    const satBoost = isVintage ? 0.62 : 1.0;
 
     if (item.streamerId === "tinsel") {
       const mx = (p0.sx + p1.sx) * 0.5;
@@ -581,7 +780,7 @@
       ctx.save();
       ctx.translate(mx, my);
       ctx.rotate(ang);
-      ctx.strokeStyle = isInk ? "#2b241d" : hsl(hue, 88, 66, 0.92);
+      ctx.strokeStyle = isInk ? "#2b241d" : hsl(hue, 86 * satBoost, isMetalRuby ? 72 : 66, 0.92);
       ctx.lineWidth = Math.max(3, 9 * sc);
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -590,7 +789,7 @@
       ctx.stroke();
 
       // Tinsel bristles
-      ctx.strokeStyle = isInk ? "#4a3f35" : hsl(hue, 100, 86, 0.9);
+      ctx.strokeStyle = isInk ? "#4a3f35" : hsl(hue, 96 * satBoost, 86, 0.9);
       ctx.lineWidth = Math.max(1, 1.5 * sc);
       for (let b = -1; b <= 1; b++) {
         ctx.beginPath();
@@ -603,15 +802,15 @@
       const mx = (p0.sx + p1.sx) * 0.5;
       const my = (p0.sy + p1.sy) * 0.5;
       const r = Math.max(2.6, 4.8 * sc);
-      ctx.fillStyle = isInk ? "#f3efe6" : hsl(hue, 38, 86);
+      ctx.fillStyle = isInk ? "#f3efe6" : hsl(hue, 38 * satBoost, isMetalRuby ? 88 : 86);
       ctx.beginPath();
       ctx.arc(mx, my, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
       ctx.beginPath();
       ctx.arc(mx - r * 0.3, my - r * 0.3, r * 0.35, 0, Math.PI * 2);
       ctx.fill();
-      if (isInk) {
+      if (isInk || isVintage) {
         ctx.strokeStyle = "#1f1914";
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -624,9 +823,9 @@
       ctx.lineTo(p1.sx, p1.sy + w * 0.45);
       ctx.lineTo(p0.sx, p0.sy + w * 0.45);
       ctx.closePath();
-      ctx.fillStyle = isInk ? hsl(hue, 45, 62) : hsl(hue, 84, 52, 0.94);
+      ctx.fillStyle = isInk ? hsl(hue, 45, 62) : hsl(hue, 84 * satBoost, isMetalRuby ? 60 : 52, 0.94);
       ctx.fill();
-      ctx.strokeStyle = isInk ? "#1e1b18" : hsl(hue, 95, 76, 0.75);
+      ctx.strokeStyle = isInk || isVintage ? "#1e1b18" : hsl(hue, 95, 78, 0.8);
       ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (item.streamerId === "berries") {
@@ -692,115 +891,255 @@
   }
 
   function drawOrnament(ctx, item, p, sc, timeSec, styleId) {
-    const r = Math.max(3.5, item.size * sc);
+    const r = Math.max(3.8, item.size * sc);
     const sx = p.sx;
     const sy = p.sy;
     const hue = item.hue;
     const isInk = styleId === "ink";
     const isCyber = styleId === "cyberpunk";
+    const isVintage = styleId === "vintage";
+    const isCeramic = styleId === "ceramic";
+    const isMetalRuby = styleId === "metalruby";
 
-    // Hanger hook
-    ctx.strokeStyle = isInk ? "#2b241d" : "#eab308";
-    ctx.lineWidth = Math.max(1, 1.3 * sc);
+    // Subtle shadow cast behind ornament onto foliage
+    if (!isInk && !isCyber) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+      ctx.beginPath();
+      ctx.ellipse(sx + r * 0.22, sy + r * 0.28, r * 0.9, r * 0.82, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Realistic brass/silver wire hanger loop + hook
+    ctx.strokeStyle = isInk || isVintage ? "#2b241d" : isMetalRuby ? "#fef3c7" : "#eab308";
+    ctx.lineWidth = Math.max(1, 1.35 * sc);
     ctx.beginPath();
-    ctx.moveTo(sx, sy - r * 1.35);
-    ctx.lineTo(sx, sy - r * 0.8);
+    ctx.moveTo(sx, sy - r * 1.48);
+    ctx.lineTo(sx, sy - r * 0.86);
     ctx.stroke();
 
     if (item.ornamentType === 0) {
-      // Classic Baubles
-      const grad = ctx.createRadialGradient(sx - r * 0.32, sy - r * 0.32, r * 0.1, sx, sy, r);
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.28, hsl(hue, 88, 66));
-      grad.addColorStop(1, hsl(hue, 90, 32));
-      ctx.fillStyle = isInk ? hsl(hue, 55, 58) : grad;
+      // Realistic Glass / Ceramic / Metallic Bauble
+      const effHue = isMetalRuby ? (item.idx % 2 === 0 ? 43 : (hue * 0.35 + 43 * 0.65)) : hue;
+      const effSat = isVintage ? 52 : isMetalRuby ? 58 : isCeramic ? 92 : 86;
+
+      const grad = ctx.createRadialGradient(sx - r * 0.34, sy - r * 0.34, r * 0.08, sx, sy, r);
+      if (isMetalRuby) {
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.22, hsl(effHue, 50, 88));
+        grad.addColorStop(0.62, hsl(effHue, 64, 52));
+        grad.addColorStop(0.88, hsl(effHue - 8, 60, 22));
+        grad.addColorStop(1, hsl(effHue, 55, 44));
+      } else {
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.22, hsl(effHue, effSat, isCeramic ? 72 : 66));
+        grad.addColorStop(0.72, hsl(effHue, effSat, isVintage ? 42 : 44));
+        grad.addColorStop(0.92, hsl(effHue, effSat, 20));
+        grad.addColorStop(1, hsl(effHue, effSat * 0.8, 34)); // Warm reflected rim light
+      }
+
+      ctx.fillStyle = isInk ? hsl(effHue, 55, 58) : grad;
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
       ctx.fill();
-      if (isInk || isCyber) {
-        ctx.strokeStyle = isCyber ? hsl(hue, 100, 75) : "#1e1b18";
-        ctx.lineWidth = 1.3;
+
+      // Glossy specular window reflection (extra crisp on Ceramic & Realistic)
+      if (!isInk && !isVintage) {
+        ctx.save();
+        ctx.translate(sx - r * 0.36, sy - r * 0.36);
+        ctx.rotate(-0.6);
+        ctx.fillStyle = isCeramic ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.72)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.28, r * 0.15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (isVintage) {
+        // Vintage mercury-glass decorative band
+        ctx.strokeStyle = "rgba(250, 240, 215, 0.65)";
+        ctx.lineWidth = Math.max(1.2, r * 0.16);
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.72, -0.3, Math.PI + 0.3);
         ctx.stroke();
       }
-      // Cap
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(sx - r * 0.25, sy - r * 1.1, r * 0.5, r * 0.25);
+
+      if (isInk || isCyber || isVintage) {
+        ctx.strokeStyle = isCyber ? hsl(effHue, 100, 75) : "#241c15";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Ribbed metallic ornament crown cap
+      const capW = r * 0.56;
+      const capH = r * 0.28;
+      const capGrad = ctx.createLinearGradient(sx - capW * 0.5, sy - r, sx + capW * 0.5, sy - r);
+      capGrad.addColorStop(0, "#92400e");
+      capGrad.addColorStop(0.45, "#fde68a");
+      capGrad.addColorStop(1, "#78350f");
+      ctx.fillStyle = isInk ? "#c7a354" : capGrad;
+      ctx.fillRect(sx - capW * 0.5, sy - r * 1.12, capW, capH);
+      ctx.strokeStyle = isInk || isVintage ? "#241c15" : "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(sx - capW * 0.5, sy - r * 1.12, capW, capH);
     } else if (item.ornamentType === 1) {
-      // Crystal Stars
-      drawStarShape(ctx, sx, sy, 6, r * 1.15, r * 0.45, item.seed * 2);
-      ctx.fillStyle = isInk ? hsl(hue, 55, 65) : hsl(hue, 90, 68);
-      ctx.fill();
-      ctx.strokeStyle = isInk ? "#1e1b18" : "#fffbeb";
-      ctx.lineWidth = 1.1;
+      // Faceted 3D Crystal / Metallic Stars
+      const spikes = 6;
+      const rot = item.seed * 2;
+      const outerR = r * 1.18;
+      const innerR = r * 0.44;
+      const effHue = isMetalRuby ? 44 : hue;
+      const effSat = isVintage ? 52 : isMetalRuby ? 64 : 88;
+      for (let i = 0; i < spikes * 2; i++) {
+        const a0 = rot + (i * Math.PI) / spikes;
+        const a1 = rot + ((i + 1) * Math.PI) / spikes;
+        const r0 = i % 2 === 0 ? outerR : innerR;
+        const r1 = i % 2 === 0 ? innerR : outerR;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(a0) * r0, sy + Math.sin(a0) * r0);
+        ctx.lineTo(sx + Math.cos(a1) * r1, sy + Math.sin(a1) * r1);
+        ctx.closePath();
+        const lit = i % 2 === 0;
+        ctx.fillStyle = isInk
+          ? lit ? hsl(effHue, 50, 72) : hsl(effHue, 50, 52)
+          : lit
+          ? hsl(effHue, effSat, isCeramic ? 84 : 78)
+          : hsl(effHue, effSat, 42);
+        ctx.fill();
+      }
+      drawStarShape(ctx, sx, sy, spikes, outerR, innerR, rot);
+      ctx.strokeStyle = isInk || isVintage ? "#241c15" : "rgba(255, 255, 255, 0.72)";
+      ctx.lineWidth = 1.0;
       ctx.stroke();
+
+      // Center jewel glint
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
     } else if (item.ornamentType === 2) {
-      // Candy Canes
+      // Realistic Glossy Striped Candy Canes
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate((item.seed - 0.5) * 0.4);
       ctx.lineCap = "round";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = Math.max(2.5, r * 0.48);
+      const caneW = Math.max(2.8, r * 0.5);
+
+      // Shadow outline / base
+      ctx.strokeStyle = isMetalRuby ? "#e2e8f0" : "#f8fafc";
+      ctx.lineWidth = caneW;
       ctx.beginPath();
-      ctx.moveTo(0, r * 1.0);
-      ctx.lineTo(0, -r * 0.45);
-      ctx.arc(r * 0.4, -r * 0.45, r * 0.4, Math.PI, 0, false);
+      ctx.moveTo(0, r * 1.02);
+      ctx.lineTo(0, -r * 0.44);
+      ctx.arc(r * 0.4, -r * 0.44, r * 0.4, Math.PI, 0, false);
       ctx.stroke();
 
-      ctx.strokeStyle = hsl(hue, 90, 50);
-      ctx.setLineDash([r * 0.35, r * 0.35]);
+      // Stripes
+      ctx.strokeStyle = isMetalRuby ? "#d4af37" : hsl(hue, isVintage ? 58 : 88, 46);
+      ctx.setLineDash([r * 0.34, r * 0.34]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Glossy specular ridge along cane
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.lineWidth = Math.max(1, caneW * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(-caneW * 0.2, r * 0.94);
+      ctx.lineTo(-caneW * 0.2, -r * 0.44);
       ctx.stroke();
       ctx.restore();
     } else if (item.ornamentType === 3) {
-      // Glass Icicles
+      // Fluted 3D Glass Icicles
+      const effHue = isMetalRuby ? 44 : hue;
+      // Left lit facet
       ctx.beginPath();
-      ctx.moveTo(sx - r * 0.4, sy - r * 0.6);
-      ctx.lineTo(sx + r * 0.4, sy - r * 0.6);
-      ctx.lineTo(sx, sy + r * 1.65);
+      ctx.moveTo(sx - r * 0.42, sy - r * 0.65);
+      ctx.lineTo(sx, sy - r * 0.65);
+      ctx.lineTo(sx, sy + r * 1.72);
       ctx.closePath();
-      const g = ctx.createLinearGradient(sx - r * 0.4, sy, sx + r * 0.4, sy + r);
-      g.addColorStop(0, "rgba(255,255,255,0.92)");
-      g.addColorStop(0.5, hsl(hue, 80, 74, 0.85));
-      g.addColorStop(1, hsl(hue, 85, 48, 0.9));
-      ctx.fillStyle = g;
+      ctx.fillStyle = isCeramic ? "rgba(255,255,255,0.92)" : hsl(effHue, 70, 82, 0.9);
       ctx.fill();
-      if (isInk) {
-        ctx.strokeStyle = "#1e1b18";
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
+
+      // Right shaded facet
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r * 0.65);
+      ctx.lineTo(sx + r * 0.42, sy - r * 0.65);
+      ctx.lineTo(sx, sy + r * 1.72);
+      ctx.closePath();
+      ctx.fillStyle = hsl(effHue, isVintage ? 48 : 80, 48, 0.92);
+      ctx.fill();
+
+      // Specular edge
+      ctx.strokeStyle = isInk || isVintage ? "#241c15" : "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(sx - r * 0.12, sy - r * 0.55);
+      ctx.lineTo(sx - r * 0.02, sy + r * 1.45);
+      ctx.stroke();
     } else if (item.ornamentType === 4) {
-      // Fairy Lanterns
-      const glow = 0.7 + 0.3 * Math.sin(timeSec * 4 + item.idx);
-      const halo = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 2.0);
+      // Detailed Victorian / Brass Fairy Lanterns
+      const glow = 0.72 + 0.28 * Math.sin(timeSec * 4 + item.idx);
+      const halo = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 2.1);
       halo.addColorStop(0, hsl(hue, 100, 75, 0.65 * glow));
       halo.addColorStop(1, "rgba(255,220,100,0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(sx, sy, r * 2.0, 0, Math.PI * 2);
+      ctx.arc(sx, sy, r * 2.1, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(sx - r * 0.55, sy - r * 0.75, r * 1.1, r * 1.5);
-      ctx.fillStyle = hsl(hue, 100, 72);
-      ctx.fillRect(sx - r * 0.38, sy - r * 0.55, r * 0.76, r * 1.1);
-    } else if (item.ornamentType === 5) {
-      // Jingle Bells
+      // Lantern frame & pitched roof cap
+      ctx.fillStyle = isMetalRuby ? "#d4af37" : "#1e293b";
       ctx.beginPath();
-      ctx.moveTo(sx - r * 0.55, sy - r * 0.45);
-      ctx.quadraticCurveTo(sx, sy - r * 1.1, sx + r * 0.55, sy - r * 0.45);
-      ctx.lineTo(sx + r * 0.82, sy + r * 0.65);
-      ctx.lineTo(sx - r * 0.82, sy + r * 0.65);
+      ctx.moveTo(sx - r * 0.68, sy - r * 0.68);
+      ctx.lineTo(sx, sy - r * 1.1);
+      ctx.lineTo(sx + r * 0.68, sy - r * 0.68);
       ctx.closePath();
-      ctx.fillStyle = hsl(hue, 82, 58);
       ctx.fill();
-      ctx.strokeStyle = isInk ? "#1e1b18" : "#fef08a";
-      ctx.lineWidth = 1.1;
+      ctx.fillRect(sx - r * 0.58, sy - r * 0.68, r * 1.16, r * 1.48);
+
+      // Glowing glass panes
+      const paneG = ctx.createRadialGradient(sx, sy + r * 0.08, 1, sx, sy + r * 0.08, r * 0.7);
+      paneG.addColorStop(0, "#ffffff");
+      paneG.addColorStop(0.55, hsl(hue, 100, 68));
+      paneG.addColorStop(1, hsl(hue, 90, 42));
+      ctx.fillStyle = paneG;
+      ctx.fillRect(sx - r * 0.4, sy - r * 0.52, r * 0.8, r * 1.12);
+
+      // Center mullion bar
+      ctx.fillStyle = isMetalRuby ? "#78350f" : "#0f172a";
+      ctx.fillRect(sx - r * 0.05, sy - r * 0.52, r * 0.1, r * 1.12);
+    } else if (item.ornamentType === 5) {
+      // Realistic Brushed Metallic Jingle Bells
+      const effHue = isMetalRuby ? 43 : hue;
+      const bg = ctx.createLinearGradient(sx - r * 0.85, sy, sx + r * 0.85, sy);
+      bg.addColorStop(0, hsl(effHue - 6, 65, 30));
+      bg.addColorStop(0.35, hsl(effHue, 75, 72));
+      bg.addColorStop(0.52, "#fffbeb");
+      bg.addColorStop(1, hsl(effHue - 8, 70, 26));
+
+      ctx.beginPath();
+      ctx.moveTo(sx - r * 0.54, sy - r * 0.48);
+      ctx.quadraticCurveTo(sx, sy - r * 1.14, sx + r * 0.54, sy - r * 0.48);
+      ctx.lineTo(sx + r * 0.86, sy + r * 0.64);
+      ctx.quadraticCurveTo(sx, sy + r * 0.82, sx - r * 0.86, sy + r * 0.64);
+      ctx.closePath();
+      ctx.fillStyle = isInk ? hsl(effHue, 55, 58) : bg;
+      ctx.fill();
+      ctx.strokeStyle = isInk || isVintage ? "#241c15" : "rgba(255, 251, 235, 0.7)";
+      ctx.lineWidth = 1.0;
       ctx.stroke();
 
-      ctx.fillStyle = "#92400e";
+      // Keyhole jingle slit + clapper ball
+      ctx.strokeStyle = "rgba(40, 20, 5, 0.65)";
+      ctx.lineWidth = Math.max(1.2, r * 0.14);
       ctx.beginPath();
-      ctx.arc(sx, sy + r * 0.75, r * 0.24, 0, Math.PI * 2);
+      ctx.moveTo(sx, sy + r * 0.12);
+      ctx.lineTo(sx, sy + r * 0.56);
+      ctx.stroke();
+
+      ctx.fillStyle = "#78350f";
+      ctx.beginPath();
+      ctx.arc(sx, sy + r * 0.78, r * 0.24, 0, Math.PI * 2);
       ctx.fill();
     }
   }
